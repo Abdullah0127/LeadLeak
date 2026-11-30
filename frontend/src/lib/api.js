@@ -1,0 +1,95 @@
+// ==========================================
+// LEADLEAK API CLIENT
+// ==========================================
+//
+// One place for the API base URL, the JWT bearer token and the
+// "session expired" handling that pages previously duplicated.
+// Security is enforced by the backend; this helper only forwards
+// the user's token and reports errors.
+
+export const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+// Storage keys are shared with the pages that have not been migrated yet.
+export const STORAGE_KEYS = {
+  token: "auth-token",
+  user: "user",
+  activeOrganization: "active-organization",
+};
+
+export const UNAUTHORIZED_EVENT = "leadleak:unauthorized";
+
+export class ApiError extends Error {
+  constructor(message, { status = 0, data = null } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.data = data;
+  }
+}
+
+export const getToken = () => localStorage.getItem(STORAGE_KEYS.token);
+
+// Clears the browser session exactly like the existing logout flow.
+export const clearSession = () => {
+  localStorage.removeItem(STORAGE_KEYS.token);
+  localStorage.removeItem(STORAGE_KEYS.user);
+  localStorage.removeItem(STORAGE_KEYS.activeOrganization);
+};
+
+const parseJSON = async (response) => {
+  try {
+    return await response.json();
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Sends a request to the LeadLeak API.
+ * - Adds the bearer token when the user is signed in.
+ * - On 401, clears the session and broadcasts UNAUTHORIZED_EVENT.
+ * - Throws ApiError with the server's message on any non-2xx response.
+ */
+export const apiRequest = async (
+  path,
+  { method = "GET", body, signal, auth = true } = {},
+) => {
+  const token = auth ? getToken() : null;
+  const headers = {};
+
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response;
+
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal,
+    });
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    throw new ApiError(
+      "Unable to reach the LeadLeak server. Check your connection and try again.",
+    );
+  }
+
+  const data = await parseJSON(response);
+
+  if (response.status === 401 && auth) {
+    clearSession();
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
+
+  if (!response.ok) {
+    throw new ApiError(
+      data?.message || `Request failed with status ${response.status}.`,
+      { status: response.status, data },
+    );
+  }
+
+  return data;
+};

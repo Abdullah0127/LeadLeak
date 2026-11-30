@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 
 // PUBLIC PAGES
@@ -17,7 +18,12 @@ import Analytics from "../pages/Analytics";
 // LAYOUTS
 import PublicLayout from "../components/layout/PublicLayout";
 import ProtectedRoute from "../components/common/ProtectedRoute";
-import DashboardLayout from "../components/DashboardLayout";
+import AppShell from "../components/layout/AppShell";
+
+// TEMPORARY DESIGN REVIEW PAGE (development builds only).
+// `import.meta.env.DEV` is false in production builds, so this route and
+// its code are left out of the production bundle.
+const StyleTile = import.meta.env.DEV ? lazy(() => import("../pages/StyleTile")) : null;
 
 function AppRoutes() {
   return (
@@ -34,8 +40,8 @@ function AppRoutes() {
         {/* Workspace Setup */}
         <Route path="/workspace/setup" element={<WorkspaceSetup />} />
 
-        {/* SHARED DASHBOARD LAYOUT */}
-        <Route element={<DashboardLayout />}>
+        {/* SHARED APP LAYOUT (sidebar, topbar, workspace switcher) */}
+        <Route element={<AppShell />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/websites" element={<Websites />} />
           <Route path="/websites/:id" element={<WebsiteDetails />} />
@@ -46,6 +52,18 @@ function AppRoutes() {
 
       {/* ADMIN LOGIN */}
       <Route path="/admin" element={<AdminLogin />} />
+
+      {/* TEMPORARY STYLE TILE (development only, remove after design sign-off) */}
+      {StyleTile && (
+        <Route
+          path="/style-tile"
+          element={
+            <Suspense fallback={null}>
+              <StyleTile />
+            </Suspense>
+          }
+        />
+      )}
 
       {/* 404 PAGE */}
       <Route

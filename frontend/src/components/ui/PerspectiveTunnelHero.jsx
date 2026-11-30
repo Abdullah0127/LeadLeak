@@ -186,7 +186,7 @@ function TunnelCard({ card, progress, pointer, total, stage }) {
         />
 
         {/* TUNNEL CARD - READABILITY GRADIENT */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#153D2E]/90 via-[#153D2E]/10 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#3e4f86]/90 via-[#3e4f86]/10 to-transparent" />
 
         {/* TUNNEL CARD - LIVE STATUS CHIP */}
         <div className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 shadow-sm backdrop-blur-md">
@@ -284,31 +284,31 @@ function PerspectiveTunnelHero() {
   const textColor = useTransform(
     smoothProgress,
     [0, IMAGE_FADE_END],
-    ["rgba(255, 255, 255, 1)", "rgba(21, 61, 46, 1)"],
+    ["rgba(255, 255, 255, 1)", "rgba(62, 79, 134, 1)"],
   );
 
   const accentColor = useTransform(
     smoothProgress,
     [0, IMAGE_FADE_END],
-    ["rgba(201, 227, 161, 1)", "rgba(27, 73, 54, 1)"],
+    ["rgba(198, 191, 240, 1)", "rgba(79, 111, 208, 1)"],
   );
 
   const bodyColor = useTransform(
     smoothProgress,
     [0, IMAGE_FADE_END],
-    ["rgba(255, 255, 255, 0.92)", "rgba(62, 68, 64, 1)"],
+    ["rgba(255, 255, 255, 0.92)", "rgba(41, 56, 75, 1)"],
   );
 
   const chipBackground = useTransform(
     smoothProgress,
     [0, IMAGE_FADE_END],
-    ["rgba(255, 255, 255, 0.14)", "rgba(201, 227, 161, 0.45)"],
+    ["rgba(255, 255, 255, 0.14)", "rgba(198, 191, 240, 0.45)"],
   );
 
   const chipBorder = useTransform(
     smoothProgress,
     [0, IMAGE_FADE_END],
-    ["rgba(255, 255, 255, 0.35)", "rgba(27, 73, 54, 0.2)"],
+    ["rgba(255, 255, 255, 0.35)", "rgba(79, 111, 208, 0.2)"],
   );
 
   const textShadow = useTransform(
@@ -322,7 +322,7 @@ function PerspectiveTunnelHero() {
   return (
     <section
       ref={sectionRef}
-      className="relative h-[220vh] bg-cream"
+      className="relative h-[220vh] bg-transparent"
       aria-label="LeadLeak website monitoring"
     >
       <div
@@ -347,10 +347,10 @@ function PerspectiveTunnelHero() {
           />
 
           {/* HOME PAGE - BRAND TINT FOR TEXT READABILITY */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[#153D2E]/60 via-[#153D2E]/35 to-[#153D2E]/70" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#3e4f86]/60 via-[#3e4f86]/35 to-[#3e4f86]/70" />
 
           {/* HOME PAGE - SOFT SPOTLIGHT BEHIND HERO TEXT */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_50%_50%,rgba(21,61,46,0.55),transparent_100%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_50%_50%,rgba(62, 79, 134,0.55),transparent_100%)]" />
 
           {/* HOME PAGE - RINGS ON IMAGE */}
           <div className="absolute left-1/2 top-1/2 h-[48vmin] w-[48vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/20" />
@@ -365,7 +365,7 @@ function PerspectiveTunnelHero() {
         >
           <div className="absolute inset-0 bg-[radial-gradient(#c9e3a1_1px,transparent_1px)] [background-size:28px_28px] [mask-image:radial-gradient(ellipse_70%_70%_at_50%_50%,#000_60%,transparent_100%)] opacity-70" />
 
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(201,227,161,0.35)_0%,transparent_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(198, 191, 240,0.35)_0%,transparent_70%)]" />
 
           <div className="absolute h-[48vmin] w-[48vmin] rounded-full border border-forest-800/15" />
 

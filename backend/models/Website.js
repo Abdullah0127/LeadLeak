@@ -125,8 +125,21 @@ const websiteSchema = new mongoose.Schema(
   },
 );
 
-// Prevent duplicate website entries in the same organization
-websiteSchema.index({ organization: 1, url: 1 }, { unique: true });
+// Prevent duplicate ACTIVE website entries in the same organization.
+// Archived (soft-deleted) websites are excluded, so a deleted website's
+// URL can be added again. The explicit name keeps this index separate from
+// the legacy "organization_1_url_1" index, which must be removed with
+// scripts/migrateWebsiteUrlIndex.js before archived URLs can be re-added.
+export const ACTIVE_WEBSITE_URL_INDEX = "organization_1_url_1_active_unique";
+
+websiteSchema.index(
+  { organization: 1, url: 1 },
+  {
+    unique: true,
+    name: ACTIVE_WEBSITE_URL_INDEX,
+    partialFilterExpression: { isArchived: false },
+  },
+);
 websiteSchema.index({ organization: 1, isArchived: 1, isMonitoringEnabled: 1 });
 
 const Website = mongoose.model("Website", websiteSchema);

@@ -1,0 +1,161 @@
+/* ==========================================================================
+   APP SHELL LAYOUT
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   GRID: floating sidebar | main column
+   -------------------------------------------------------------------------- */
+.app-shell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--app-gutter);
+  padding: var(--app-gutter);
+}
+
+.app-shell__sidebar {
+  position: sticky;
+  top: var(--app-gutter);
+  height: calc(100dvh - var(--app-gutter) * 2);
+}
+
+.app-shell__main {
+  display: flex;
+  width: 100%;
+  max-width: var(--content-max);
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-inline: auto;
+  padding-top: var(--space-2);
+}
+
+.app-shell__content {
+  min-width: 0;
+  outline: none;
+}
+
+.app-shell__page {
+  min-width: 0;
+}
+
+@media (max-width: 899px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell__main {
+    gap: var(--space-5);
+    padding-top: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   LEGACY PAGE SURFACE (TEMPORARY COMPATIBILITY LAYER)
+   Pages that have not been redesigned yet (Dashboard, Analytics, Alerts,
+   Website details) render inside this lavender-white glass container.
+   Their Tailwind colour classes already point at the shared palette
+   (index.css); the rules below only turn their plain white cards into
+   translucent glass. Delete each rule set once its page is redesigned.
+   -------------------------------------------------------------------------- */
+.app-legacy-surface {
+  padding: var(--space-6);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  background: var(--surface-container);
+  box-shadow: var(--glass-highlight), var(--shadow-lg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+.app-legacy-surface h1,
+.app-legacy-surface h2,
+.app-legacy-surface h3,
+.app-legacy-surface h4 {
+  color: var(--text-strong);
+}
+
+.app-legacy-surface .bg-white {
+  border-color: var(--glass-border);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.78), rgba(240, 242, 253, 0.6));
+  box-shadow: var(--glass-highlight), var(--shadow-sm);
+}
+
+.app-legacy-surface .bg-surface {
+  background: var(--glass-fill-sunken);
+}
+
+.app-legacy-surface input,
+.app-legacy-surface select,
+.app-legacy-surface textarea {
+  border-color: var(--line);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+@media (max-width: 640px) {
+  .app-legacy-surface {
+    padding: var(--space-4);
+    border-radius: var(--radius-lg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   LOADING STATE
+   -------------------------------------------------------------------------- */
+.app-shell__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.app-shell__loading-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-5);
+}
+
+.app-shell__loading-card {
+  height: 122px;
+}
+
+.app-shell__loading-panel {
+  height: 340px;
+}
+
+/* --------------------------------------------------------------------------
+   MOBILE DRAWER
+   -------------------------------------------------------------------------- */
+.app-drawer {
+  position: fixed;
+  z-index: var(--z-drawer);
+  inset: 0;
+  min-height: 0;
+}
+
+.app-drawer::before {
+  display: none;
+}
+
+.app-drawer__panel {
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  width: min(300px, calc(100vw - 48px));
+}
+
+.app-drawer__panel .nav-sidebar {
+  width: 100%;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(240, 238, 252, 0.9) 100%),
+    var(--overlay-fill-solid);
+}
+
+.app-drawer__close {
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  right: 14px;
+}

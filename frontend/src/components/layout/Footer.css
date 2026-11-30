@@ -1,12 +1,12 @@
-/* FOOTER - MAIN CONTAINER (DARK FOREST GREEN) */
+/* FOOTER - MAIN CONTAINER (DEEP BLUE-LAVENDER GRADIENT) */
 .leadleak-footer {
   position: relative;
   overflow: hidden;
-  background: var(--color-forest-900);
+  background: var(--surface-deep);
   color: var(--color-cream);
 }
 
-/* FOOTER - SOFT SAGE GLOW */
+/* FOOTER - SOFT LAVENDER GLOW */
 .leadleak-footer::before {
   position: absolute;
   top: -180px;
@@ -16,7 +16,7 @@
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(201, 227, 161, 0.14) 0%,
+    rgba(198, 191, 240, 0.14) 0%,
     transparent 70%
   );
   content: "";
@@ -47,21 +47,13 @@
 .footer-logo {
   display: inline-flex;
   margin-bottom: 22px;
-  padding: 10px 18px;
+  padding: 0;
   border-radius: 16px;
-  background: #ffffff;
-}
-
-.footer-logo img {
-  display: block;
-  width: 130px;
-  height: auto;
-  object-fit: contain;
 }
 
 .footer-brand p {
   margin: 0;
-  color: rgba(246, 246, 240, 0.78);
+  color: rgba(244, 242, 252, 0.78);
   font-size: 14.5px;
   line-height: 1.85;
 }
@@ -73,7 +65,7 @@
   gap: 12px;
   margin-top: 26px;
   padding: 10px 18px 10px 10px;
-  border: 1px solid rgba(246, 246, 240, 0.18);
+  border: 1px solid rgba(244, 242, 252, 0.18);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
   transition:
@@ -85,7 +77,7 @@
 .footer-contact:hover {
   transform: translateY(-2px);
   border-color: var(--color-sage);
-  background: rgba(201, 227, 161, 0.1);
+  background: rgba(198, 191, 240, 0.1);
 }
 
 .footer-contact:focus-visible {
@@ -117,7 +109,7 @@
 }
 
 .footer-contact-text small {
-  color: rgba(246, 246, 240, 0.65);
+  color: rgba(244, 242, 252, 0.65);
   font-size: 11px;
 }
 
@@ -145,7 +137,7 @@
 }
 
 .footer-column a {
-  color: rgba(246, 246, 240, 0.78);
+  color: rgba(244, 242, 252, 0.78);
   font-size: 14.5px;
   transition:
     color var(--duration-base) var(--ease-soft),
@@ -169,13 +161,13 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  border-top: 1px solid rgba(246, 246, 240, 0.14);
+  border-top: 1px solid rgba(244, 242, 252, 0.14);
   padding: 26px 0;
 }
 
 .footer-bottom p {
   margin: 0;
-  color: rgba(246, 246, 240, 0.7);
+  color: rgba(244, 242, 252, 0.7);
   font-size: 13px;
 }
 
@@ -190,7 +182,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--color-sage);
-  box-shadow: 0 0 0 4px rgba(201, 227, 161, 0.18);
+  box-shadow: 0 0 0 4px rgba(198, 191, 240, 0.18);
 }
 
 .footer-top-button {
@@ -198,7 +190,7 @@
   align-items: center;
   gap: 8px;
   padding: 10px 18px;
-  border: 1px solid rgba(246, 246, 240, 0.28);
+  border: 1px solid rgba(244, 242, 252, 0.28);
   border-radius: 999px;
   background: transparent;
   color: var(--color-cream);
@@ -241,7 +233,7 @@
 
 .footer-watermark span {
   display: block;
-  color: rgba(246, 246, 240, 0.06);
+  color: rgba(244, 242, 252, 0.06);
   font-family: var(--font-display);
   font-size: clamp(76px, 16vw, 230px);
   font-weight: 600;

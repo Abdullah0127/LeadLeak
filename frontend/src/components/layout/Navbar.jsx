@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, useScroll, useSpring } from "framer-motion";
 
-import image from "../../assets/leadleak.png";
+import LogoMark from "../navigation/LogoMark";
 import Button from "../common/Button";
 
 function Navbar() {
@@ -48,8 +48,8 @@ function Navbar() {
     <header
       className={`sticky top-0 z-50 w-full border-b transition-all duration-300 ${
         isScrolled
-          ? "border-forest-900/10 bg-white/95 shadow-[0_10px_30px_-18px_rgba(21,61,46,0.35)] backdrop-blur-xl"
-          : "border-transparent bg-white"
+          ? "border-white/80 bg-white/70 shadow-[0_10px_30px_-18px_rgba(70,90,160,0.4)] backdrop-blur-xl"
+          : "border-transparent bg-white/40 backdrop-blur-md"
       }`}
     >
       {/* NAVBAR CONTAINER */}
@@ -61,11 +61,8 @@ function Navbar() {
             className="flex shrink-0 items-center"
             onClick={() => setMenuOpen(false)}
           >
-            <img
-              src={image}
-              alt="LeadLeak"
-              className="h-9 w-auto object-contain"
-            />
+            <LogoMark size={34} />
+            <span className="ll-visually-hidden">LeadLeak home</span>
           </Link>
 
           {/* DESKTOP NAVIGATION */}
@@ -109,7 +106,7 @@ function Navbar() {
 
         {/* MOBILE NAVIGATION */}
         {menuOpen && (
-          <div className="border-t border-forest-900/10 bg-white px-5 py-6 md:hidden">
+          <div className="border-t border-white/70 bg-white/85 px-5 py-6 backdrop-blur-xl md:hidden">
             <div className="flex flex-col gap-5">
               {navLinks.map((link) => (
                 <Link

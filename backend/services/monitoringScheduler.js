@@ -2,6 +2,7 @@ import cron from "node-cron";
 
 import Website from "../models/Website.js";
 import Alert from "../models/Alert.js";
+import Organization from "../models/Organization.js";
 
 import { checkWebsite } from "./websiteMonitoringService.js";
 import { sendAlertEmail } from "./alertEmailService.js";
@@ -120,6 +121,41 @@ const processPendingEmailRetries = async () => {
 };
 
 // ==========================================
+// SELECT WEBSITES TO MONITOR
+// ==========================================
+
+// Verified, monitoring-enabled, non-archived websites whose
+// organization (workspace) is still active.
+export const getWebsitesToMonitor = async () => {
+  const websites = await Website.find({
+    verificationStatus: "verified",
+    isMonitoringEnabled: true,
+    isArchived: { $ne: true },
+  });
+
+  if (websites.length === 0) {
+    return websites;
+  }
+
+  const organizationIds = [
+    ...new Set(websites.map((website) => String(website.organization))),
+  ];
+
+  const activeOrganizationIds = new Set(
+    (
+      await Organization.distinct("_id", {
+        _id: { $in: organizationIds },
+        isActive: true,
+      })
+    ).map(String),
+  );
+
+  return websites.filter((website) =>
+    activeOrganizationIds.has(String(website.organization)),
+  );
+};
+
+// ==========================================
 // START AUTOMATIC SCHEDULER
 // ==========================================
 
@@ -147,11 +183,8 @@ export const startMonitoringScheduler = () => {
       await processPendingEmailRetries();
 
       // Find verified websites with monitoring enabled
-      const websites = await Website.find({
-        verificationStatus: "verified",
-        isMonitoringEnabled: true,
-        isArchived: { $ne: true },
-      });
+      // in active organizations
+      const websites = await getWebsitesToMonitor();
 
       console.log(`Found ${websites.length} websites to monitor.`);
 

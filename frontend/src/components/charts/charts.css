@@ -1,0 +1,219 @@
+/* ==========================================================================
+   CHARTS (colours come from the --chart-* tokens)
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   SHARED
+   -------------------------------------------------------------------------- */
+.ui-chart {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.ui-chart__svg {
+  display: block;
+  overflow: visible;
+  border-radius: var(--radius-sm);
+  touch-action: pan-y;
+}
+
+.ui-chart__svg:focus-visible {
+  outline: 2px solid var(--ll-blue-500);
+  outline-offset: 4px;
+}
+
+.ui-chart__grid {
+  stroke: var(--chart-grid);
+  stroke-dasharray: 3 5;
+  stroke-width: 1;
+}
+
+.ui-chart__axis {
+  fill: var(--chart-axis);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ui-chart__axis--y {
+  dominant-baseline: middle;
+  text-anchor: end;
+}
+
+.ui-chart__axis--x {
+  text-anchor: middle;
+}
+
+/* --------------------------------------------------------------------------
+   AREA CHART
+   -------------------------------------------------------------------------- */
+.ui-chart__line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: ui-chart-draw 1.2s var(--ease-out) forwards;
+}
+
+@keyframes ui-chart-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ui-chart__marker line {
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 3;
+  stroke-width: 1.5;
+}
+
+.ui-chart__marker circle {
+  fill: #ffffff;
+  stroke: var(--chart-line-start);
+  stroke-width: 3;
+  filter: drop-shadow(0 2px 4px rgba(70, 90, 160, 0.35));
+}
+
+.ui-chart__tooltip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  min-width: 96px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--overlay-fill-solid);
+  box-shadow: var(--glass-highlight), var(--shadow-md);
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.ui-chart__tooltip-label {
+  color: var(--text-muted);
+  font-size: var(--text-2xs);
+}
+
+.ui-chart__tooltip-value {
+  color: var(--text-strong);
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+/* --------------------------------------------------------------------------
+   BAR CHART
+   -------------------------------------------------------------------------- */
+.ui-chart__bar-track {
+  fill: var(--chart-track);
+}
+
+.ui-chart__bar {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.ui-chart__svg:hover .ui-chart__bar:not(.is-active) {
+  opacity: 0.6;
+}
+
+/* --------------------------------------------------------------------------
+   GAUGE + DONUT
+   -------------------------------------------------------------------------- */
+.ui-gauge {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.ui-gauge svg {
+  display: block;
+  overflow: visible;
+}
+
+.ui-gauge__track {
+  fill: none;
+  stroke: var(--chart-track);
+}
+
+.ui-gauge__value {
+  fill: none;
+  filter: drop-shadow(0 2px 6px rgba(106, 143, 220, 0.35));
+  transition: stroke-dashoffset 1.1s var(--ease-out);
+}
+
+.ui-gauge__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.ui-gauge__number {
+  color: var(--text-strong);
+  font-size: var(--text-3xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
+}
+
+.ui-gauge__caption {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.ui-donut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.ui-legend {
+  display: flex;
+  min-width: 150px;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ui-legend__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.ui-legend__dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.8);
+}
+
+.ui-legend__label {
+  min-width: 0;
+  flex: 1;
+  color: var(--text);
+}
+
+.ui-legend__value {
+  color: var(--text-strong);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+/* --------------------------------------------------------------------------
+   SPARKLINE
+   -------------------------------------------------------------------------- */
+.ui-sparkline {
+  display: block;
+  overflow: visible;
+}

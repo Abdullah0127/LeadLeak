@@ -1,0 +1,401 @@
+/* ==========================================================================
+   STYLE TILE (TEMPORARY)
+   ========================================================================== */
+
+.style-tile {
+  padding: var(--app-gutter);
+}
+
+.style-tile__inner {
+  display: flex;
+  max-width: 1440px;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-inline: auto;
+}
+
+/* --------------------------------------------------------------------------
+   SECTIONS
+   -------------------------------------------------------------------------- */
+.tile-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.tile-section__header h2 {
+  font-size: var(--text-xl);
+}
+
+.tile-section__header p {
+  margin-top: 6px;
+  color: var(--text-muted);
+}
+
+/* --------------------------------------------------------------------------
+   DASHBOARD COMPOSITION
+   -------------------------------------------------------------------------- */
+.tile-shell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--glass-border);
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: var(--shadow-lg);
+}
+
+.tile-shell__sidebar {
+  min-height: 760px;
+}
+
+.tile-shell__main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-top: var(--space-2);
+}
+
+.tile-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+
+.tile-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+  grid-template-areas:
+    "chart gauge"
+    "chart alerts"
+    "status alerts";
+  gap: var(--space-5);
+}
+
+.tile-grid__chart {
+  grid-area: chart;
+}
+
+.tile-grid__gauge {
+  grid-area: gauge;
+}
+
+.tile-grid__status {
+  grid-area: status;
+}
+
+.tile-grid__alerts {
+  grid-area: alerts;
+}
+
+.tile-chart-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+}
+
+.tile-chart-summary__value {
+  color: var(--text-strong);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.tile-chart-summary__trend {
+  color: var(--status-success);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.tile-gauge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.tile-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.tile-status__item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: var(--space-5);
+  border-right: 1px solid var(--line);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.tile-status__toggle {
+  min-width: 250px;
+  flex: 1;
+}
+
+.tile-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile-alerts__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tile-alerts__title {
+  color: var(--text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.tile-alerts__meta {
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 1280px) {
+  .tile-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .tile-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "chart"
+      "gauge"
+      "alerts"
+      "status";
+  }
+}
+
+@media (max-width: 899px) {
+  .tile-shell {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-4);
+    border-radius: var(--radius-xl);
+  }
+}
+
+@media (max-width: 560px) {
+  .tile-shell {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .tile-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tile-status__item {
+    border-right: 0;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   COLOURS
+   -------------------------------------------------------------------------- */
+.tile-canvas-preview {
+  display: flex;
+  height: 120px;
+  align-items: flex-end;
+  padding: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  color: var(--text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.tile-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-4);
+}
+
+.tile-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--space-3);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-fill);
+}
+
+.tile-swatch__color {
+  height: 56px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.tile-swatch__name {
+  color: var(--text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.tile-swatch__token {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.tile-glass-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+}
+
+/* --------------------------------------------------------------------------
+   TYPOGRAPHY
+   -------------------------------------------------------------------------- */
+.tile-type {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile-type__row {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-6);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tile-type__row:last-child {
+  border-bottom: 0;
+}
+
+.tile-type__meta {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.tile-type--display {
+  color: var(--text-strong);
+  font-size: var(--text-display);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.tile-type--3xl {
+  color: var(--text-strong);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.tile-type--2xl {
+  color: var(--text-strong);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-tight);
+}
+
+.tile-type--xl {
+  color: var(--text-strong);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+}
+
+.tile-type--md {
+  color: var(--text-strong);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.tile-type--base {
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.tile-type--sm {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.tile-type--xs {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+@media (max-width: 640px) {
+  .tile-type__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   COMPONENT GALLERY
+   -------------------------------------------------------------------------- */
+.tile-components {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: var(--space-5);
+}
+
+.tile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.tile-row + .tile-row {
+  margin-top: var(--space-4);
+}
+
+.tile-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.tile-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--space-4);
+}
+
+.tile-chart-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+
+.tile-spark__label {
+  margin-bottom: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}

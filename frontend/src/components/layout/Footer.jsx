@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import "./Footer.css";
-import logo from "../../assets/leadleak.png";
+import LogoMark from "../navigation/LogoMark";
 
 function Footer() {
   // FOOTER - BACK TO TOP
@@ -16,7 +16,8 @@ function Footer() {
           {/* FOOTER - BRAND */}
           <div className="footer-brand">
             <Link to="/" className="footer-logo">
-              <img src={logo} alt="LeadLeak logo" />
+              <LogoMark size={34} tone="light" />
+              <span className="ll-visually-hidden">LeadLeak home</span>
             </Link>
 
             <p>

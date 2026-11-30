@@ -1,7 +1,7 @@
 /* FAQ - WHITE SECTION, STICKY INTRO + SAGE ACCORDION */
 
 .faq-section {
-  background: #ffffff;
+  background: transparent; /* shared canvas shows through */
 }
 
 .faq-layout {
@@ -86,7 +86,7 @@
   flex: 0 0 7px;
   border-radius: 50%;
   background: var(--color-forest-800);
-  box-shadow: 0 0 0 4px rgba(201, 227, 161, 0.5);
+  box-shadow: 0 0 0 4px rgba(198, 191, 240, 0.5);
 }
 
 /* ACCORDION */

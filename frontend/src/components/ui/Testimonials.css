@@ -3,7 +3,7 @@
 .testimonials-section {
   position: relative;
   overflow: hidden;
-  background: var(--color-forest-900);
+  background: var(--surface-deep);
   color: #ffffff;
   isolation: isolate;
 }
@@ -25,9 +25,9 @@
   background:
     linear-gradient(
       180deg,
-      rgba(21, 61, 46, 0.92) 0%,
-      rgba(21, 61, 46, 0.82) 50%,
-      rgba(21, 61, 46, 0.94) 100%
+      rgba(62, 79, 134, 0.92) 0%,
+      rgba(62, 79, 134, 0.82) 50%,
+      rgba(62, 79, 134, 0.94) 100%
     );
 }
 
@@ -75,7 +75,7 @@
   flex-direction: column;
   margin: 0;
   padding: 32px 30px 28px;
-  border: 1px solid rgba(246, 246, 240, 0.18);
+  border: 1px solid rgba(244, 242, 252, 0.18);
   border-radius: var(--radius-card);
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(14px);
@@ -87,7 +87,7 @@
 
 .testimonial-card:hover {
   transform: translateY(-8px);
-  border-color: rgba(201, 227, 161, 0.6);
+  border-color: rgba(198, 191, 240, 0.6);
   background: rgba(255, 255, 255, 0.12);
 }
 
@@ -129,7 +129,7 @@
   padding: 5px 12px;
   border: 1px dashed currentColor;
   border-radius: var(--radius-pill);
-  color: rgba(246, 246, 240, 0.8);
+  color: rgba(244, 242, 252, 0.8);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -161,11 +161,11 @@
   gap: 14px;
   margin-top: auto;
   padding-top: 22px;
-  border-top: 1px solid rgba(246, 246, 240, 0.18);
+  border-top: 1px solid rgba(244, 242, 252, 0.18);
 }
 
 .testimonial-item-2 .testimonial-card figcaption {
-  border-top-color: rgba(21, 61, 46, 0.2);
+  border-top-color: rgba(62, 79, 134, 0.2);
 }
 
 .testimonial-avatar {
@@ -200,7 +200,7 @@
 }
 
 .testimonial-person small {
-  color: rgba(246, 246, 240, 0.72);
+  color: rgba(244, 242, 252, 0.72);
   font-size: 12px;
 }
 

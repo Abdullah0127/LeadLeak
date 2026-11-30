@@ -1,14 +1,20 @@
 import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
-import Navbar from "./Navbar";
-import Footer from "./Footer";
+import SiteFooter from "../marketing/SiteFooter";
+import SiteHeader from "../marketing/SiteHeader";
+
+// ==========================================
+// PUBLIC LAYOUT
+// ==========================================
+// Shared shell for the homepage, login and register pages. Uses the same
+// `.ll-app` canvas, typography and tokens as the authenticated app.
 
 function PublicLayout() {
-  // PUBLIC WEBSITE LAYOUT
   const { pathname, hash } = useLocation();
 
-  // SCROLL TO SECTION (#features, #pricing...) OR BACK TO TOP ON PAGE CHANGE
+  // Scroll to a section (#features, #pricing, …) or back to the top on
+  // page change. The small delay lets the sections render first.
   useEffect(() => {
     if (!hash) {
       window.scrollTo({ top: 0, behavior: "auto" });
@@ -16,29 +22,28 @@ function PublicLayout() {
     }
 
     const id = decodeURIComponent(hash.slice(1));
-
-    // SMALL DELAY SO THE PAGE SECTIONS ARE RENDERED FIRST
     const timer = window.setTimeout(() => {
-      document
-        .getElementById(id)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const target = document.getElementById(id);
+      if (!target) return;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      // Move focus for keyboard and screen-reader users without a jump.
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
     }, 60);
 
     return () => window.clearTimeout(timer);
   }, [pathname, hash]);
 
   return (
-    <div className="ll-site flex min-h-screen flex-col">
-      {/* PUBLIC NAVBAR */}
-      <Navbar />
-
-      {/* PUBLIC PAGE CONTENT */}
-      <main className="flex-1">
+    <div className="ll-app ll-public">
+      <a href="#main-content" className="ll-skip-link">
+        Skip to content
+      </a>
+      <SiteHeader />
+      <main id="main-content" className="ll-public__main">
         <Outlet />
       </main>
-
-      {/* PUBLIC FOOTER */}
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

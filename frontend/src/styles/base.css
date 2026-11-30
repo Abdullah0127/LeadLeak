@@ -1,0 +1,147 @@
+/* ==========================================================================
+   LEADLEAK BASE STYLES
+   --------------------------------------------------------------------------
+   Applied to redesigned areas through the `.ll-app` root class. Public pages
+   that have not been redesigned yet keep their previous styles until their
+   phase replaces them.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   APP ROOT
+   -------------------------------------------------------------------------- */
+.ll-app {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-feature-settings: "cv11", "ss01";
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Fixed gradient canvas so content scrolls over a stable background. */
+.ll-app::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: var(--canvas);
+  content: "";
+}
+
+/* Element defaults live in Tailwind's `base` layer so utility classes on
+   pages that are not redesigned yet still override them. */
+@layer base {
+  /* --------------------------------------------------------------------------
+     TYPOGRAPHY DEFAULTS
+     -------------------------------------------------------------------------- */
+  .ll-app h1,
+  .ll-app h2,
+  .ll-app h3,
+  .ll-app h4 {
+    margin: 0;
+    color: var(--text-strong);
+    font-weight: var(--weight-semibold);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+  }
+
+  .ll-app p {
+    margin: 0;
+  }
+
+  .ll-app a {
+    color: inherit;
+  }
+
+  .ll-app button,
+  .ll-app [role="button"],
+  .ll-app a[href],
+  .ll-app summary,
+  .ll-app label[for] {
+    cursor: pointer;
+  }
+
+  .ll-app button:disabled,
+  .ll-app [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  .ll-app ::selection {
+    background: rgba(145, 185, 231, 0.4);
+    color: var(--text-strong);
+  }
+
+  /* Native dropdown lists render on the OS surface: keep them readable. */
+  .ll-app option {
+    background: #ffffff;
+    color: var(--ll-ink-900);
+  }
+
+  /* --------------------------------------------------------------------------
+     FOCUS
+     -------------------------------------------------------------------------- */
+  .ll-app :focus-visible {
+    outline: 2px solid var(--ll-blue-500);
+    outline-offset: 3px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   SCROLLBARS
+   -------------------------------------------------------------------------- */
+.ll-app * {
+  scrollbar-color: rgba(110, 135, 200, 0.35) transparent;
+  scrollbar-width: thin;
+}
+
+/* --------------------------------------------------------------------------
+   UTILITIES
+   -------------------------------------------------------------------------- */
+.ll-visually-hidden {
+  position: absolute !important;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.ll-skip-link {
+  position: absolute;
+  z-index: var(--z-tooltip);
+  top: 12px;
+  left: 12px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--text-on-light);
+  font-weight: var(--weight-semibold);
+  transform: translateY(-160%);
+  transition: transform var(--duration-fast) var(--ease-out);
+}
+
+.ll-skip-link:focus {
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   REDUCED MOTION
+   Respect the operating-system preference everywhere.
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

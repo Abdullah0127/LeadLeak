@@ -1,0 +1,295 @@
+/* ==========================================================================
+   LEADLEAK DESIGN TOKENS
+   --------------------------------------------------------------------------
+   Single source of truth for colour, surfaces, typography, spacing, radii,
+   shadows and motion. Every page (public site and app) and every component
+   must use these variables instead of hard-coded values.
+
+   Visual direction (revision 2): soft pastel blue → lavender canvas with
+   cyan and lavender glows, translucent white glass surfaces with subtle
+   blue / lavender / cyan tints, and dark slate text.
+
+   Contrast (WCAG AA, measured on glass over the darkest canvas glow):
+   --text ≥ 9:1, --text-muted ≥ 4.6:1, status text ≥ 4.5:1.
+   ========================================================================== */
+
+:root {
+  /* ------------------------------------------------------------------------
+     BRAND PALETTE
+     ------------------------------------------------------------------------ */
+  --ll-blue-50: #eef5fc;
+  --ll-blue-100: #d9ebf7; /* background blue */
+  --ll-blue-200: #bcd5f1;
+  --ll-blue-300: #91b9e7; /* primary blue */
+  --ll-blue-500: #6a8fdc;
+  --ll-blue-600: #4f6fd0;
+  --ll-blue-700: #3b58b5; /* links and accents on light surfaces */
+
+  --ll-lavender-50: #f4f1fc;
+  --ll-lavender-100: #e8e3f7; /* background lavender */
+  --ll-lavender-200: #d9d2f4;
+  --ll-lavender-300: #c6bff0; /* secondary lavender */
+  --ll-lavender-500: #9d90e6;
+  --ll-violet-600: #5e62cc; /* deepest accent; used sparingly */
+
+  --ll-cyan-50: #effafb;
+  --ll-cyan-100: #dcf3f6;
+  --ll-cyan-300: #b9e5eb; /* soft cyan */
+  --ll-cyan-500: #7fcad8;
+  --ll-cyan-700: #2f8399;
+
+  --ll-pink-200: #f1dcf2;
+  --ll-pink-300: #e8c3ea;
+
+  --ll-ink-900: #29384b; /* main text */
+  --ll-ink-700: #3a4a60;
+  --ll-ink-500: #56627a; /* secondary text (AA-safe refinement of #718096) */
+  --ll-ink-400: #6b7790;
+  --ll-ink-300: #a3adc0;
+
+  /* ------------------------------------------------------------------------
+     TEXT
+     ------------------------------------------------------------------------ */
+  --text-strong: #1f2c3e;
+  --text: var(--ll-ink-900);
+  --text-muted: var(--ll-ink-500);
+  --text-subtle: var(--ll-ink-400); /* large or non-essential text only */
+  --text-placeholder: #7d889d;
+  --text-link: var(--ll-blue-700);
+  --text-on-accent: #ffffff;
+  --text-on-light: var(--ll-ink-900);
+
+  /* ------------------------------------------------------------------------
+     STATUS (subtle; always paired with a label or icon)
+     ------------------------------------------------------------------------ */
+  --status-success: #146b45; /* text */
+  --status-success-dot: #3cc38a;
+  --status-success-soft: rgba(60, 195, 138, 0.14);
+  --status-success-border: rgba(60, 195, 138, 0.35);
+
+  --status-warning: #8a5a00;
+  --status-warning-dot: #f0b13c;
+  --status-warning-soft: rgba(240, 177, 60, 0.16);
+  --status-warning-border: rgba(240, 177, 60, 0.42);
+
+  --status-danger: #b4325c;
+  --status-danger-dot: #e5668e;
+  --status-danger-soft: rgba(229, 102, 142, 0.13);
+  --status-danger-border: rgba(229, 102, 142, 0.38);
+
+  --status-info: #175f73;
+  --status-info-dot: #4fb5cf;
+  --status-info-soft: rgba(79, 181, 207, 0.15);
+  --status-info-border: rgba(79, 181, 207, 0.38);
+
+  --status-neutral: var(--ll-ink-500);
+  --status-neutral-dot: #98a3b8;
+  --status-neutral-soft: rgba(86, 98, 122, 0.08);
+  --status-neutral-border: rgba(86, 98, 122, 0.18);
+
+  /* ------------------------------------------------------------------------
+     CANVAS (shared by the public site and the app)
+     ------------------------------------------------------------------------ */
+  --canvas-base: linear-gradient(
+    135deg,
+    #dfe9f8 0%,
+    #e8e3f7 38%,
+    #e4e8f9 64%,
+    #dcedf4 100%
+  );
+  --canvas-glows:
+    radial-gradient(42% 50% at 0% 0%, rgba(198, 191, 240, 0.75), transparent 70%),
+    radial-gradient(40% 48% at 100% 0%, rgba(145, 185, 231, 0.6), transparent 70%),
+    radial-gradient(40% 50% at 100% 100%, rgba(185, 229, 235, 0.75), transparent 72%),
+    radial-gradient(42% 46% at 0% 100%, rgba(232, 195, 234, 0.5), transparent 70%);
+  --canvas: var(--canvas-glows), var(--canvas-base);
+
+  /* ------------------------------------------------------------------------
+     SURFACES
+     Levels: base glass → tinted glass → strong (interactive) → sunken.
+     ------------------------------------------------------------------------ */
+  --glass-fill: rgba(255, 255, 255, 0.58);
+  --glass-fill-hover: rgba(255, 255, 255, 0.7);
+  --glass-fill-strong: rgba(255, 255, 255, 0.76);
+  --glass-fill-active: rgba(255, 255, 255, 0.88);
+  --glass-fill-secondary: rgba(235, 242, 255, 0.72);
+  --glass-fill-sunken: rgba(232, 238, 250, 0.7);
+
+  --glass-gradient: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+
+  /* Tinted glass for variety between content levels. */
+  --surface-tint-blue: linear-gradient(145deg, rgba(232, 241, 253, 0.82), rgba(214, 230, 250, 0.62));
+  --surface-tint-lavender: linear-gradient(145deg, rgba(244, 241, 252, 0.84), rgba(226, 220, 248, 0.62));
+  --surface-tint-cyan: linear-gradient(145deg, rgba(239, 250, 251, 0.84), rgba(214, 240, 245, 0.62));
+  --surface-tint-pink: linear-gradient(145deg, rgba(250, 242, 251, 0.84), rgba(238, 222, 243, 0.62));
+  --surface-interactive: linear-gradient(145deg, rgba(236, 240, 253, 0.9), rgba(226, 224, 249, 0.78));
+  --surface-container: linear-gradient(160deg, rgba(250, 249, 255, 0.62), rgba(238, 236, 252, 0.48));
+
+  /* Deep accent surface for the few high-emphasis bands (footer, final
+     call-to-action). Muted slate-blue → lavender, never saturated purple;
+     white text on every stop ≥ 5:1. */
+  --surface-deep:
+    radial-gradient(60% 80% at 100% 0%, rgba(185, 229, 235, 0.22), transparent 70%),
+    radial-gradient(50% 70% at 0% 100%, rgba(198, 191, 240, 0.28), transparent 70%),
+    linear-gradient(135deg, #3e4f86 0%, #4b58a0 52%, #3d6aa4 100%);
+
+  --glass-border: rgba(255, 255, 255, 0.78);
+  --glass-border-strong: rgba(255, 255, 255, 0.95);
+  --line: rgba(120, 140, 185, 0.22); /* dividers, input borders */
+  --line-strong: rgba(110, 135, 200, 0.42);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --glass-blur: blur(22px) saturate(140%);
+  --glass-blur-light: blur(14px) saturate(130%);
+
+  /* Floating overlays. Menus may open inside other glass panels, where a
+     nested backdrop cannot blur, so they use a near-opaque fill. */
+  --overlay-fill: rgba(248, 248, 255, 0.86);
+  --overlay-fill-solid: rgba(250, 250, 255, 0.97);
+  --overlay-blur: blur(26px) saturate(150%);
+  --scrim: rgba(41, 56, 75, 0.26);
+
+  /* ------------------------------------------------------------------------
+     ACCENTS
+     ------------------------------------------------------------------------ */
+  --gradient-primary: linear-gradient(135deg, #4f6fd0 0%, #5e62cc 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #4664c4 0%, #5558bf 100%);
+  --gradient-accent: linear-gradient(135deg, #91b9e7 0%, #c6bff0 100%);
+  --gradient-selected: linear-gradient(135deg, rgba(145, 185, 231, 0.42) 0%, rgba(198, 191, 240, 0.55) 100%);
+  --gradient-selected-strong: linear-gradient(135deg, rgba(145, 185, 231, 0.62) 0%, rgba(198, 191, 240, 0.72) 100%);
+  --gradient-ring: linear-gradient(135deg, #7fcad8 0%, #91b9e7 45%, #a99ded 100%);
+
+  /* Icon chips: medium pastel gradients with white glyphs. */
+  --chip-violet: linear-gradient(140deg, #c3b6f6 0%, #8c7ee4 100%);
+  --chip-blue: linear-gradient(140deg, #a9c8f0 0%, #6688dc 100%);
+  --chip-cyan: linear-gradient(140deg, #aee6ee 0%, #4fadcb 100%);
+  --chip-lavender: linear-gradient(140deg, #dcd4f8 0%, #a294e8 100%);
+  --chip-pink: linear-gradient(140deg, #f0cdee 0%, #c98ad0 100%);
+  --chip-success: linear-gradient(140deg, #b2ecd1 0%, #3fb489 100%);
+  --chip-warning: linear-gradient(140deg, #fbe2a9 0%, #e0a347 100%);
+  --chip-danger: linear-gradient(140deg, #f8c6d6 0%, #dc6a90 100%);
+
+  /* Charts */
+  --chart-line-start: #6f95e2;
+  --chart-line-end: #9d8fe6;
+  --chart-fill-top: rgba(145, 185, 231, 0.5);
+  --chart-fill-bottom: rgba(198, 191, 240, 0);
+  --chart-bar-top: #c6bff0;
+  --chart-bar-bottom: #91b9e7;
+  --chart-grid: rgba(86, 98, 122, 0.14);
+  --chart-axis: var(--ll-ink-500);
+  --chart-track: rgba(86, 98, 122, 0.08);
+
+  /* ------------------------------------------------------------------------
+     TYPOGRAPHY
+     ------------------------------------------------------------------------ */
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --text-2xs: 0.75rem; /* 12px — smallest allowed (badges) */
+  --text-xs: 0.8125rem; /* 13px — captions, labels */
+  --text-sm: 0.875rem; /* 14px — secondary */
+  --text-base: 0.9375rem; /* 15px — body */
+  --text-md: 1rem; /* 16px — card titles */
+  --text-lg: 1.125rem; /* 18px */
+  --text-xl: 1.3125rem; /* 21px — section / dialog titles */
+  --text-2xl: 1.75rem; /* 28px — page titles */
+  --text-3xl: 2rem; /* 32px — stat values */
+  --text-4xl: 2.75rem; /* 44px */
+  --text-display: clamp(2.5rem, 5vw, 4rem);
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.65;
+
+  --tracking-tight: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.06em;
+
+  /* ------------------------------------------------------------------------
+     SPACING (4px base)
+     ------------------------------------------------------------------------ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* ------------------------------------------------------------------------
+     RADII
+     ------------------------------------------------------------------------ */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* ------------------------------------------------------------------------
+     SHADOWS (blue-tinted, layered)
+     ------------------------------------------------------------------------ */
+  --shadow-sm: 0 1px 2px rgba(60, 80, 140, 0.06), 0 4px 12px -4px rgba(70, 90, 160, 0.14);
+  --shadow-md: 0 2px 4px rgba(60, 80, 140, 0.05), 0 12px 32px -12px rgba(70, 90, 160, 0.24);
+  --shadow-lg: 0 4px 10px rgba(60, 80, 140, 0.06), 0 24px 56px -20px rgba(70, 90, 160, 0.32);
+  --shadow-glow: 0 8px 22px -8px rgba(79, 111, 208, 0.55);
+  --shadow-focus: 0 0 0 3px rgba(111, 149, 226, 0.38);
+
+  /* ------------------------------------------------------------------------
+     ICONS
+     ------------------------------------------------------------------------ */
+  --icon-xs: 14px;
+  --icon-sm: 16px;
+  --icon-md: 18px;
+  --icon-lg: 20px;
+  --icon-xl: 24px;
+  --icon-stroke: 1.8;
+
+  /* ------------------------------------------------------------------------
+     MOTION
+     ------------------------------------------------------------------------ */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+
+  /* ------------------------------------------------------------------------
+     LAYOUT
+     ------------------------------------------------------------------------ */
+  --sidebar-width: 252px;
+  --sidebar-rail-width: 84px;
+  --app-gutter: 24px;
+  --content-max: 1480px;
+
+  /* ------------------------------------------------------------------------
+     LAYERS
+     ------------------------------------------------------------------------ */
+  --z-sticky: 20;
+  --z-drawer: 60;
+  --z-dropdown: 70;
+  --z-modal: 80;
+  --z-toast: 90;
+  --z-tooltip: 100;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --app-gutter: 14px;
+  }
+}

@@ -2,6 +2,8 @@ import mongoose from "mongoose";
 
 import Organization from "../models/Organization.js";
 import Membership from "../models/Membership.js";
+import Website from "../models/Website.js";
+import ContactFormMonitor from "../models/ContactFormMonitor.js";
 
 // ========================================
 // CREATE NEW ORGANIZATION / WORKSPACE
@@ -237,6 +239,18 @@ export const deleteOrganization = async (req, res) => {
 
     // Suspend all memberships
     await Membership.updateMany({ organization: id }, { status: "suspended" });
+
+    // Stop monitoring the workspace's websites and contact forms.
+    // Records and monitoring history are kept; only monitoring is turned off.
+    await Website.updateMany(
+      { organization: id, isMonitoringEnabled: true },
+      { $set: { isMonitoringEnabled: false } },
+    );
+
+    await ContactFormMonitor.updateMany(
+      { organization: id, isMonitoringEnabled: true },
+      { $set: { isMonitoringEnabled: false } },
+    );
 
     return res.status(200).json({
       success: true,

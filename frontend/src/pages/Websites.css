@@ -1,0 +1,105 @@
+/* ==========================================================================
+   WEBSITES PAGE LAYOUT
+   ========================================================================== */
+
+.ws-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* --------------------------------------------------------------------------
+   STATISTICS
+   -------------------------------------------------------------------------- */
+.ws-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 1100px) {
+  .ws-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .ws-stats {
+    gap: var(--space-3);
+  }
+
+  .ws-stats .ui-stat--compact {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   LIST CONTAINER
+   -------------------------------------------------------------------------- */
+.ws-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ws-list__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+}
+
+.ws-list__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ws-list__title {
+  color: var(--text-strong);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.ws-list__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ws-list__search {
+  width: 300px;
+  max-width: 100%;
+}
+
+.ws-list__sort {
+  width: 190px;
+  max-width: 100%;
+}
+
+.ws-list__filters {
+  align-self: flex-start;
+}
+
+.ws-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr));
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.ws-card-skeleton {
+  height: 238px;
+}
+
+@media (max-width: 640px) {
+  .ws-list__controls,
+  .ws-list__search,
+  .ws-list__sort {
+    width: 100%;
+  }
+}
