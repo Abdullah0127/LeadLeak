@@ -33,6 +33,26 @@ const app = express();
 app.disable("x-powered-by");
 
 // ==========================================
+// TRUST PROXY
+// ==========================================
+// On the VPS, Apache runs on the same machine and forwards requests to Node
+// over 127.0.0.1. "loopback" makes Express read the visitor's IP from
+// X-Forwarded-For ONLY when the request arrives from 127.0.0.1/::1 (Apache).
+// Requests from anywhere else are never trusted, so rate limits cannot be
+// bypassed with a fake header. Unset = off (local development and tests).
+// Only "loopback" is accepted; anything else (e.g. "true") stops startup.
+
+const trustProxy = String(process.env.TRUST_PROXY || "").trim().toLowerCase();
+
+if (trustProxy) {
+  if (trustProxy !== "loopback") {
+    throw new Error('Invalid TRUST_PROXY value. Use "loopback" or leave it unset.');
+  }
+
+  app.set("trust proxy", "loopback");
+}
+
+// ==========================================
 // MIDDLEWARE
 // ==========================================
 
@@ -209,9 +229,16 @@ export const startServer = async () => {
   await connectDB();
   startMonitoringScheduler();
 
-  return app.listen(PORT, () => {
-    console.log(`LeadLeak server running on http://localhost:${PORT}`);
-  });
+  // HOST: the network address to listen on. On the VPS set HOST=127.0.0.1 so
+  // only Apache (on the same machine) can reach the backend. Unset = current
+  // behaviour (all interfaces), so local development is unchanged.
+  const HOST = String(process.env.HOST || "").trim();
+
+  const onListening = () => {
+    console.log(`LeadLeak server running on port ${PORT}${HOST ? ` (${HOST} only)` : ""}`);
+  };
+
+  return HOST ? app.listen(PORT, HOST, onListening) : app.listen(PORT, onListening);
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
