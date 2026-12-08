@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Lock, Mail, UserPlus, UserRound } from "lucide-react";
 
 import AuthLayout from "../components/auth/AuthLayout";
@@ -9,6 +9,7 @@ import Button from "../components/design/Button";
 import { Input } from "../components/design/Field";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { STORAGE_KEYS, apiRequest } from "../lib/api";
+import { safeNextPath } from "../lib/safeRedirect";
 
 // ==========================================
 // REGISTER PAGE
@@ -19,10 +20,14 @@ import { STORAGE_KEYS, apiRequest } from "../lib/api";
 function Register() {
   useDocumentTitle("Create your account");
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // ?next= brings the user back (e.g. to an invitation); ?email= pre-fills.
+  const nextPath = safeNextPath(searchParams.get("next"));
+  const nextQuery = searchParams.get("next") ? `?next=${encodeURIComponent(nextPath)}` : "";
 
   const [formData, setFormData] = useState({
     name: "",
-    email: "",
+    email: searchParams.get("email") || "",
     password: "",
     confirmPassword: "",
   });
@@ -75,7 +80,7 @@ function Register() {
       localStorage.setItem(STORAGE_KEYS.token, data.token);
       localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(data.user));
 
-      navigate("/dashboard", { replace: true });
+      navigate(nextPath, { replace: true });
     } catch (err) {
       // Show field-level server validation messages when present.
       const firstIssue = err.data?.errors?.[0]?.message;
@@ -95,7 +100,7 @@ function Register() {
       note="Your account information is securely processed by LeadLeak."
       footer={
         <p>
-          Already have an account? <Link to="/login">Sign in</Link>
+          Already have an account? <Link to={`/login${nextQuery}`}>Sign in</Link>
         </p>
       }
     >

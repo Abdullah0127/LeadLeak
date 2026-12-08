@@ -18,6 +18,10 @@ import Home from "../pages/Home";
 
 const Login = lazy(() => import("../pages/Login"));
 const Register = lazy(() => import("../pages/Register"));
+const ForgotPassword = lazy(() => import("../pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("../pages/ResetPassword"));
+const ConfirmEmailLink = lazy(() => import("../pages/ConfirmEmailLink"));
+const AcceptInvite = lazy(() => import("../pages/AcceptInvite"));
 const WorkspaceSetup = lazy(() => import("../pages/WorkspaceSetup"));
 const AppShell = lazy(() => import("../components/layout/AppShell"));
 const Dashboard = lazy(() => import("../pages/Dashboard"));
@@ -25,6 +29,8 @@ const Websites = lazy(() => import("../pages/Websites"));
 const WebsiteDetails = lazy(() => import("../pages/WebsiteDetails"));
 const Analytics = lazy(() => import("../pages/Analytics"));
 const Alerts = lazy(() => import("../pages/Alerts"));
+const Settings = lazy(() => import("../pages/Settings"));
+const WorkspaceSettings = lazy(() => import("../pages/WorkspaceSettings"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 
 // The admin area is a placeholder until Phase 5. In production builds
@@ -47,6 +53,13 @@ function AppRoutes() {
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+
+          {/* ACCOUNT LINKS (work signed in or out) */}
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<ConfirmEmailLink mode="verify" />} />
+          <Route path="/confirm-email" element={<ConfirmEmailLink mode="change" />} />
+          <Route path="/invite/:token" element={<AcceptInvite />} />
         </Route>
 
         {/* PROTECTED CUSTOMER ROUTES */}
@@ -61,6 +74,8 @@ function AppRoutes() {
             <Route path="/websites/:id" element={<WebsiteDetails />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/alerts" element={<Alerts />} />
+            <Route path="/workspace" element={<WorkspaceSettings />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
         </Route>
 

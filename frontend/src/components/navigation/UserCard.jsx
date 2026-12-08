@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { ChevronUp, LogOut, UserRound } from "lucide-react";
 
 import { cn } from "../../lib/cn";
@@ -11,6 +12,7 @@ import "./navigation.css";
 
 function UserCard({ user, onLogout, compact = false }) {
   const name = user?.name || "Account";
+  const navigate = useNavigate();
 
   return (
     <Dropdown
@@ -39,7 +41,13 @@ function UserCard({ user, onLogout, compact = false }) {
     >
       {({ close }) => (
         <>
-          <DropdownItem icon={UserRound} disabled description="Coming soon">
+          <DropdownItem
+            icon={UserRound}
+            onSelect={() => {
+              close();
+              navigate("/settings");
+            }}
+          >
             Account settings
           </DropdownItem>
           <DropdownSeparator />

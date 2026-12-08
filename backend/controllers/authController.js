@@ -1,5 +1,7 @@
 import User from "../models/User.js";
 import generateToken from "../utils/generateToken.js";
+import { issueAuthToken } from "../services/authTokenService.js";
+import { sendVerificationEmail } from "../services/accountEmailService.js";
 
 // ========================================
 // REGISTER NEW USER
@@ -39,12 +41,28 @@ export const registerUser = async (req, res) => {
       });
     }
 
-    // Create new user
+    // Create new user. New accounts must confirm their email address.
     const user = await User.create({
       name: name.trim(),
       email: normalizedEmail,
       password,
+      emailVerified: false,
     });
+
+    // Send the confirmation email. A delivery problem must not block the
+    // sign-up: the user can request a new link from the app.
+    let verificationEmailSent = true;
+    try {
+      const rawToken = await issueAuthToken({
+        userId: user._id,
+        purpose: "email_verification",
+        email: user.email,
+      });
+      await sendVerificationEmail(user, rawToken);
+    } catch (emailError) {
+      verificationEmailSent = false;
+      console.error("Verification email error:", emailError.message);
+    }
 
     // Generate authentication token
     const token = generateToken(user._id);
@@ -53,11 +71,8 @@ export const registerUser = async (req, res) => {
       success: true,
       message: "Account created successfully!",
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-      },
+      verificationEmailSent,
+      user: user.toPublicJSON(),
     });
   } catch (error) {
     console.error("Registration Error:", error.message);
@@ -112,11 +127,7 @@ export const loginUser = async (req, res) => {
       success: true,
       message: "Login successful!",
       token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-      },
+      user: user.toPublicJSON(),
     });
   } catch (error) {
     console.error("Login Error:", error.message);

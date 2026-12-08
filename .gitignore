@@ -42,3 +42,7 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Local development email outbox (emails are saved here, never sent)
+.dev-outbox/
+**/.dev-outbox/

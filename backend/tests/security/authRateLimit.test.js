@@ -53,6 +53,21 @@ test("Security: login is blocked after 10 attempts in the window", async () => {
   assert.equal(body.success, false);
 });
 
+test("Security: forgot-password emails are limited to 5 requests per window", async () => {
+  const attempt = () =>
+    fetch(`${baseURL}/api/auth/forgot-password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: "not-an-email" }),
+    });
+
+  for (let count = 1; count <= 5; count += 1) {
+    assert.equal((await attempt()).status, 400, `attempt ${count} should reach validation`);
+  }
+
+  assert.equal((await attempt()).status, 429);
+});
+
 test("Security: test-only limit override is ignored outside NODE_ENV=test", async () => {
   const { getAuthRouteLimit, getAuthPrefixLimit, AUTH_ROUTE_LIMIT, AUTH_PREFIX_LIMIT } =
     await import("../../config/rateLimits.js");

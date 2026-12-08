@@ -22,3 +22,26 @@ const testOverride = () => {
 export const getAuthRouteLimit = () => testOverride() ?? AUTH_ROUTE_LIMIT;
 
 export const getAuthPrefixLimit = () => testOverride() ?? AUTH_PREFIX_LIMIT;
+
+// Account emails (forgot password, resend verification): per IP, 15 min.
+export const ACCOUNT_EMAIL_LIMIT = 5;
+// One-time link submissions and invitation lookups: per IP, 15 min.
+export const TOKEN_LINK_LIMIT = 30;
+// Actions that check the current password while signed in: per IP, 15 min.
+export const PASSWORD_CHECK_LIMIT = 10;
+
+export const getAccountEmailLimit = () => testOverride() ?? ACCOUNT_EMAIL_LIMIT;
+export const getTokenLinkLimit = () => testOverride() ?? TOKEN_LINK_LIMIT;
+export const getPasswordCheckLimit = () => testOverride() ?? PASSWORD_CHECK_LIMIT;
+
+// Shared express-rate-limit options with LeadLeak's JSON error body.
+export const limiterOptions = (limit, windowMs = 15 * 60 * 1000) => ({
+  windowMs,
+  limit,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  message: {
+    success: false,
+    message: "Too many attempts. Please try again later.",
+  },
+});

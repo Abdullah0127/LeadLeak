@@ -9,7 +9,7 @@ import {
   deleteWebsite,
 } from "../controllers/websiteController.js";
 
-import protect from "../middleware/authMiddleware.js";
+import protect, { requireVerifiedEmail } from "../middleware/authMiddleware.js";
 import validateRequest from "../middleware/validateRequest.js";
 
 import {
@@ -20,7 +20,14 @@ import {
 const router = express.Router();
 
 // CREATE WEBSITE
-router.post("/", protect, validateRequest(createWebsiteSchema), createWebsite);
+// Adding websites needs a confirmed email address (legacy accounts count as confirmed).
+router.post(
+  "/",
+  protect,
+  requireVerifiedEmail,
+  validateRequest(createWebsiteSchema),
+  createWebsite,
+);
 
 // GET ALL WEBSITES IN A WORKSPACE
 router.get("/organization/:organizationId", protect, getWebsites);

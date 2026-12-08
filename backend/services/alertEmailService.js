@@ -81,8 +81,12 @@ export const sendAlertEmail = async (alert) => {
       status: "active",
     }).populate({
       path: "user",
+      // Unconfirmed addresses (emailVerified: false) receive no alerts, so a
+      // mistyped address never gets them. Legacy accounts have no value
+      // and still receive alerts.
       match: {
         isActive: true,
+        emailVerified: { $ne: false },
       },
       select: "name email",
     });

@@ -35,6 +35,39 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+
+    // Email verification. Deliberately has NO default: accounts created
+    // before verification existed have no value and count as verified, so
+    // no data migration is needed. New registrations store `false`.
+    emailVerified: {
+      type: Boolean,
+    },
+
+    emailVerifiedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Address waiting for confirmation during an email change.
+    pendingEmail: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      maxlength: 254,
+      default: null,
+    },
+
+    // Tokens issued before this moment are rejected (password change/reset).
+    passwordChangedAt: {
+      type: Date,
+      default: null,
+    },
+
+    // Set when the user deletes their account (soft delete).
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -51,6 +84,25 @@ userSchema.pre("save", async function () {
 // COMPARE LOGIN PASSWORD
 userSchema.methods.comparePassword = async function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
+};
+
+// Legacy accounts (no value) count as verified; only an explicit `false`
+// means the address still has to be confirmed.
+userSchema.methods.isEmailVerified = function () {
+  return this.emailVerified !== false;
+};
+
+// Public representation used in API responses.
+userSchema.methods.toPublicJSON = function () {
+  return {
+    id: this._id,
+    _id: this._id,
+    name: this.name,
+    email: this.email,
+    emailVerified: this.isEmailVerified(),
+    pendingEmail: this.pendingEmail || null,
+    createdAt: this.createdAt,
+  };
 };
 
 // CREATE MODEL

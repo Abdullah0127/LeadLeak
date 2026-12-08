@@ -79,7 +79,11 @@ export const apiRequest = async (
 
   const data = await parseJSON(response);
 
-  if (response.status === 401 && auth) {
+  // End the session only if the token that was rejected is still the
+  // current one. A request sent with an older token (e.g. still in flight
+  // while the password was changed and a new token stored) must not sign
+  // the user out of their fresh session.
+  if (response.status === 401 && auth && token && token === getToken()) {
     clearSession();
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }
@@ -92,4 +96,18 @@ export const apiRequest = async (
   }
 
   return data;
+};
+
+// Stores a signed-in session (token + public user) under the shared keys.
+export const storeSession = ({ token, user }) => {
+  if (token) localStorage.setItem(STORAGE_KEYS.token, token);
+  if (user) localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+};
+
+export const getStoredUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEYS.user) || "null");
+  } catch {
+    return null;
+  }
 };

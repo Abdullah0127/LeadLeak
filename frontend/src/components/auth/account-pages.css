@@ -1,0 +1,100 @@
+/* ==========================================================================
+   ACCOUNT PAGES: forgot/reset password, email confirmation, invitations
+   Extends auth.css using only existing design tokens.
+   ========================================================================== */
+
+/* Success message, the counterpart of .auth-error */
+.auth-success {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--status-success-border);
+  border-radius: var(--radius-sm);
+  background: var(--status-success-soft);
+  color: var(--status-success);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.auth-success svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.auth-success p {
+  margin: 0;
+}
+
+/* "Forgot password?" under the password field */
+.auth-inline-link {
+  margin-top: calc(var(--space-2) * -1);
+  text-align: right;
+  font-size: var(--text-sm);
+}
+
+.auth-inline-link a {
+  color: var(--ll-blue-700);
+  font-weight: var(--weight-semibold);
+  text-underline-offset: 3px;
+}
+
+.auth-inline-link a:hover {
+  text-decoration: underline;
+}
+
+/* Result screens (link confirmed, link expired, …) */
+.auth-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.auth-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.auth-result__actions > * {
+  flex: 1 1 180px;
+}
+
+/* Invitation summary */
+.auth-invite {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  background: var(--glass-fill-secondary);
+}
+
+.auth-invite__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.auth-invite__row dt {
+  color: var(--text-muted);
+}
+
+.auth-invite__row dd {
+  margin: 0;
+  color: var(--text-strong);
+  font-weight: var(--weight-semibold);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.auth-muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}

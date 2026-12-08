@@ -23,6 +23,7 @@ import WorkspaceSwitcher from "../navigation/WorkspaceSwitcher";
 import { NAV_ITEMS, getRouteMeta } from "../navigation/navigationConfig";
 import ErrorBoundary from "../common/ErrorBoundary";
 import RouteLoading from "../common/RouteLoading";
+import VerifyEmailBanner from "../account/VerifyEmailBanner";
 import MobileDrawer from "./MobileDrawer";
 import "./app-shell.css";
 
@@ -39,7 +40,7 @@ import "./app-shell.css";
 // Routes whose page has been redesigned and should render directly on the
 // glass canvas. Every other page is wrapped in a light "legacy" surface so
 // its old styling stays readable until its phase replaces it.
-const REDESIGNED_ROUTES = new Set(["/dashboard", "/websites"]);
+const REDESIGNED_ROUTES = new Set(["/dashboard", "/websites", "/settings", "/workspace"]);
 const isRedesignedRoute = (path) => REDESIGNED_ROUTES.has(path) || /^\/websites\/[^/]+$/.test(path);
 
 function ShellLoading() {
@@ -268,6 +269,8 @@ function ShellLayout() {
               />
             </Card>
           )}
+
+          {status === "ready" && user?.emailVerified === false && <VerifyEmailBanner email={user.email} />}
 
           {status === "ready" && activeWorkspace && (
             <motion.div

@@ -5,9 +5,7 @@ import User from "../models/User.js";
 // ========================================
 export const getCurrentUser = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select(
-      "name email isActive createdAt",
-    );
+    const user = await User.findById(req.user._id);
 
     if (!user) {
       return res.status(404).json({
@@ -18,7 +16,7 @@ export const getCurrentUser = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      user,
+      user: { ...user.toPublicJSON(), isActive: user.isActive },
     });
   } catch (error) {
     console.error("Get Current User Error:", error.message);

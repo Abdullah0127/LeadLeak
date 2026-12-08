@@ -34,6 +34,18 @@ const protect = async (req, res, next) => {
       });
     }
 
+    // Tokens issued before the last password change or reset are no longer
+    // valid (compared in whole seconds, the precision of the JWT "iat").
+    if (
+      user.passwordChangedAt &&
+      Number(decoded.iat) < Math.floor(user.passwordChangedAt.getTime() / 1000)
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: "Your session has ended. Please log in again.",
+      });
+    }
+
     // Attach authenticated user to request
     req.user = user;
 
@@ -47,3 +59,19 @@ const protect = async (req, res, next) => {
 };
 
 export default protect;
+
+// REQUIRE A VERIFIED EMAIL ADDRESS
+// Use after `protect` on actions that need a confirmed address (adding
+// websites, inviting teammates). Accounts created before verification
+// existed count as verified.
+export const requireVerifiedEmail = (req, res, next) => {
+  if (req.user?.isEmailVerified?.() === false) {
+    return res.status(403).json({
+      success: false,
+      code: "EMAIL_NOT_VERIFIED",
+      message: "Please confirm your email address first. Check your inbox for the confirmation link.",
+    });
+  }
+
+  return next();
+};

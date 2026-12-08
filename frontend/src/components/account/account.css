@@ -1,0 +1,229 @@
+/* ==========================================================================
+   ACCOUNT, SETTINGS AND TEAM
+   Built from existing design tokens and components (cards, tabs, pills).
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   UNCONFIRMED EMAIL BANNER
+   -------------------------------------------------------------------------- */
+.acct-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--status-warning-border);
+  border-radius: var(--radius-lg);
+  background: var(--status-warning-soft);
+  box-shadow: var(--shadow-sm);
+}
+
+.acct-banner__icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: var(--glass-fill-strong);
+  color: var(--status-warning);
+}
+
+.acct-banner__icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.acct-banner__text {
+  flex: 1 1 260px;
+  min-width: 0;
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.acct-banner__text strong {
+  color: var(--text-strong);
+}
+
+/* --------------------------------------------------------------------------
+   PAGE LAYOUT
+   -------------------------------------------------------------------------- */
+.acct-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.acct-tabs {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.acct-panel {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.acct-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 560px;
+}
+
+.acct-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.acct-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.acct-muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.acct-muted strong {
+  color: var(--text-strong);
+}
+
+/* Key/value facts (email, role, type) */
+.acct-facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+}
+
+.acct-fact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.acct-fact dt {
+  min-width: 120px;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.acct-fact dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+/* Danger zone card */
+.acct-danger {
+  border-color: var(--status-danger-border);
+}
+
+.acct-danger .ui-card__title {
+  color: var(--status-danger);
+}
+
+.acct-blocked-list {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
+/* --------------------------------------------------------------------------
+   TEAM LIST (members and invitations)
+   -------------------------------------------------------------------------- */
+.team-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.team-row:first-child {
+  border-top: 0;
+}
+
+.team-row__who {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.team-row__name {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-row__email {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-row__meta {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.team-invite-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 180px auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+@media (max-width: 720px) {
+  .acct-form__row,
+  .team-invite-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .team-row {
+    flex-wrap: wrap;
+  }
+
+  .team-row__meta {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 48px;
+  }
+}
+
+.acct-form__actions--spaced {
+  margin-top: var(--space-4);
+}

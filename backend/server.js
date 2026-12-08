@@ -32,6 +32,8 @@ import monitoringRoutes from "./routes/monitoringRoutes.js";
 import alertRoutes from "./routes/alertRoutes.js";
 import contactFormMonitorRoutes from "./routes/contactFormMonitorRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
+import memberRoutes from "./routes/memberRoutes.js";
+import invitationRoutes from "./routes/invitationRoutes.js";
 
 // ==========================================
 // SERVICES
@@ -199,6 +201,9 @@ app.use(
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/organizations", organizationRoutes);
+// Team members and invitations (after organizationRoutes so /:id stays there)
+app.use("/api/organizations/:organizationId", memberRoutes);
+app.use("/api/invitations", invitationRoutes);
 app.use("/api/websites", websiteRoutes);
 app.use("/api/verification", verificationRoutes);
 app.use("/api/monitoring", monitoringRoutes);

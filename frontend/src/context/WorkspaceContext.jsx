@@ -151,6 +151,16 @@ export function WorkspaceProvider({ children }) {
 
   const refresh = useCallback(() => load(activeId), [load, activeId]);
 
+  // Applies a user returned by the API (profile, email or password changes).
+  const updateUser = useCallback((nextUser) => {
+    if (!nextUser) return;
+    setUser((previous) => {
+      const merged = { ...previous, ...nextUser };
+      localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(merged));
+      return merged;
+    });
+  }, []);
+
   const logout = useCallback(() => {
     clearSession();
     navigate("/login", { replace: true });
@@ -166,9 +176,10 @@ export function WorkspaceProvider({ children }) {
       switchWorkspace,
       createWorkspace,
       refresh,
+      updateUser,
       logout,
     }),
-    [user, workspaces, activeId, status, error, switchWorkspace, createWorkspace, refresh, logout],
+    [user, workspaces, activeId, status, error, switchWorkspace, createWorkspace, refresh, updateUser, logout],
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Lock, LogIn, Mail } from "lucide-react";
 
 import AuthLayout from "../components/auth/AuthLayout";
@@ -9,6 +9,8 @@ import Button from "../components/design/Button";
 import { Input } from "../components/design/Field";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { STORAGE_KEYS, apiRequest } from "../lib/api";
+import { safeNextPath } from "../lib/safeRedirect";
+import "../components/auth/account-pages.css";
 
 // ==========================================
 // LOGIN PAGE
@@ -19,8 +21,12 @@ import { STORAGE_KEYS, apiRequest } from "../lib/api";
 function Login() {
   useDocumentTitle("Log in");
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // ?next= brings the user back (e.g. to an invitation); ?email= pre-fills.
+  const nextPath = safeNextPath(searchParams.get("next"));
+  const nextQuery = searchParams.get("next") ? `?next=${encodeURIComponent(nextPath)}` : "";
 
-  const [formData, setFormData] = useState({ email: "", password: "" });
+  const [formData, setFormData] = useState({ email: searchParams.get("email") || "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -56,7 +62,7 @@ function Login() {
       localStorage.setItem(STORAGE_KEYS.token, data.token);
       localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(data.user));
 
-      navigate("/dashboard", { replace: true });
+      navigate(nextPath, { replace: true });
     } catch (err) {
       setError(err.message || "Unable to connect to the server. Please try again.");
     } finally {
@@ -72,7 +78,7 @@ function Login() {
       note="Your account credentials are securely verified by LeadLeak."
       footer={
         <p>
-          Don't have an account? <Link to="/register">Create an account</Link>
+          Don't have an account? <Link to={`/register${nextQuery}`}>Create an account</Link>
         </p>
       }
     >
@@ -100,6 +106,10 @@ function Login() {
           required
           trailing={<PasswordToggle visible={showPassword} onToggle={() => setShowPassword((value) => !value)} />}
         />
+
+        <p className="auth-inline-link">
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
 
         <FormError>{error}</FormError>
 

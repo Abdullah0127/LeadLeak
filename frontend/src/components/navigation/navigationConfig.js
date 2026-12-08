@@ -20,8 +20,8 @@ export const NAV_ITEMS = [
   { id: "analytics", label: "Analytics", path: "/analytics", icon: BarChart3 },
   { id: "forms", label: "Form Monitoring", icon: FileCheck2, soon: true },
   { id: "alerts", label: "Alerts", path: "/alerts", icon: Bell },
-  { id: "workspaces", label: "Workspaces", icon: Building2, soon: true },
-  { id: "settings", label: "Settings", icon: Settings, soon: true },
+  { id: "workspaces", label: "Workspace", path: "/workspace", icon: Building2 },
+  { id: "settings", label: "Settings", path: "/settings", icon: Settings },
 ];
 
 // Topbar titles for each route.
@@ -50,6 +50,16 @@ export const ROUTE_META = [
     match: (path) => path === "/alerts",
     title: "Alerts",
     description: "Downtime, recovery and SSL notifications.",
+  },
+  {
+    match: (path) => path === "/workspace",
+    title: "Workspace",
+    description: "Workspace details, team members and invitations.",
+  },
+  {
+    match: (path) => path === "/settings",
+    title: "Settings",
+    description: "Your profile, password and account.",
   },
 ];
 

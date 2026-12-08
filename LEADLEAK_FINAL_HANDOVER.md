@@ -324,3 +324,75 @@ Branch: `phase-1-production-foundation` (from `backup/leadleak-2026-11-26`).
 - With pm2, set `kill_timeout` to at least 25000 ms. pm2's default of 1.6 s kills the process before graceful shutdown can finish. systemd's default stop timeout of 90 s is sufficient.
 - Graceful shutdown was verified by unit tests. Real signal delivery cannot be exercised on Windows and should be checked once on the Linux VPS during the next planned deploy.
 - Uptime monitors may use `/api/health/ready` to detect database outages.
+
+
+## 21. Phase 2: Account essentials (2026-12-08)
+
+Branch: `phase-2-account-essentials` (from `phase-1-production-foundation`).
+
+### Backend
+
+- **One-time links** (`utils/secureTokens.js`, `models/AuthToken.js`, `services/authTokenService.js`): 256-bit random tokens. Only their SHA-256 hash is stored. Each link works once and only the newest link per purpose works. Lifetimes: verification and email change 24 h, password reset 1 h, invitation 7 days. Expired records are removed by a TTL index.
+- **Email delivery** (`services/emailService.js`): SMTP when configured (production unchanged). In development without SMTP, or with `EMAIL_DELIVERY=outbox`, emails are saved to `backend/.dev-outbox/` (git-ignored) and never sent. Under `NODE_ENV=test` they are kept in memory. Production without SMTP still fails as before.
+- **Templates** (`services/accountEmailService.js`): verification, password reset, password-changed notice, email-change confirmation and notice, and invitation. Each has text and HTML versions, with all user values escaped. Links use `APP_URL`, falling back to the first `CLIENT_URL`.
+- **Email verification**: new registrations store `emailVerified: false` and receive a link. Accounts created earlier have no value and count as verified, so no data migration is needed. Unconfirmed accounts cannot add websites or invite teammates (`requireVerifiedEmail`, 403 `EMAIL_NOT_VERIFIED`), and alert emails skip unconfirmed addresses.
+- **Password reset**: `forgot-password` gives the same answer whether or not the account exists. A reset or password change sets `passwordChangedAt`. `protect` rejects any JWT issued before it, so all other sessions end.
+- **Profile and account** (`controllers/accountController.js`, `/api/users/me...`): update name; change password (current password required, returns a fresh token); change email (password required, link sent to the new address, notice sent to the old one, cancellable); delete account. Deletion is a soft delete: it needs the password, is blocked while the user owns a workspace with other members, closes solo workspaces, ends memberships, anonymises the user and frees the email address.
+- **Team** (`controllers/memberController.js`, `models/Invitation.js`): members, invitations (send, resend, revoke), accept, role change, remove, leave and transfer ownership.
+  - Owner: everything.
+  - Admin: invite and remove members only.
+  - Member: view the team and leave.
+  - The owner cannot be removed or demoted.
+  - Only the invited address can accept an invitation, and accepting confirms that address.
+- **Workspace deletion** now also revokes pending invitations (`services/workspaceService.js`, shared with account deletion).
+- **Rate limits** (production values in `config/rateLimits.js`): account emails 5, link submissions and invitation lookups 30, password-checked actions 10, invitations 20, each per IP per 15 minutes.
+
+New endpoints:
+
+| Method | Path | Access |
+|---|---|---|
+| POST | `/api/auth/verify-email` | public (link) |
+| POST | `/api/auth/resend-verification` | signed in |
+| POST | `/api/auth/forgot-password` | public |
+| POST | `/api/auth/reset-password` | public (link) |
+| POST | `/api/auth/confirm-email-change` | public (link) |
+| PATCH | `/api/users/me` | signed in |
+| PATCH | `/api/users/me/password` | signed in |
+| POST / DELETE | `/api/users/me/email` | signed in |
+| DELETE | `/api/users/me` | signed in |
+| GET | `/api/organizations/:id/members` | member |
+| PATCH / DELETE | `/api/organizations/:id/members/:memberId` | owner / owner, admin |
+| POST | `/api/organizations/:id/leave` | admin, member |
+| POST | `/api/organizations/:id/transfer-ownership` | owner |
+| GET / POST | `/api/organizations/:id/invitations` | owner, admin |
+| POST | `/api/organizations/:id/invitations/:invitationId/resend` | owner, admin |
+| DELETE | `/api/organizations/:id/invitations/:invitationId` | owner, admin |
+| GET | `/api/invitations/:token` | public (link) |
+| POST | `/api/invitations/:token/accept` | signed in as the invited address |
+
+New environment variables (all optional): `APP_URL`, `EMAIL_DELIVERY`, `EMAIL_OUTBOX_DIR`.
+
+### Frontend
+
+- New pages: `/forgot-password`, `/reset-password`, `/verify-email`, `/confirm-email`, `/invite/:token` (public layout), and `/settings` and `/workspace` (app shell). The sidebar's Settings and Workspace items are now enabled, and the account menu links to Settings.
+- Login has a "Forgot password?" link. Login and Register accept `?next=`, validated by `lib/safeRedirect.js` so only same-site paths are allowed, and `?email=` to pre-fill the address.
+- Pages that receive a link remove the token from the address bar after reading it.
+- Unconfirmed accounts see a banner with "Resend email".
+- `lib/api.js` now ends the session on a 401 only if the rejected token is still the current one. Previously, a request still in flight during a password change could sign the user out of their new session.
+
+### Tests
+
+- Backend: 96/96 (52 existing + 44 new). New files: `tests/integration/accountFlows.test.js` (18), `tests/integration/teamFlows.test.js` (15), `tests/unit/accountUnits.test.js` (10), and a forgot-password limit test in `tests/security/authRateLimit.test.js`. The shared helper is `tests/helpers/testServer.js`.
+- Browser QA against the isolated stack, with emails read from a local outbox:
+  - signup, verification and reset: 17/17
+  - settings: 12/12
+  - team: 16/16
+  - Phase 1 regression: 33/33
+- Screenshots are in `E:/LeadLeak-design-review/phase-2-*`.
+
+### Deployment notes (not yet deployed)
+
+- No data migration is required. Existing users count as verified.
+- Set `APP_URL` to the production frontend origin if it differs from the first `CLIENT_URL`.
+- New registrations, resets and invitations send email through the existing SMTP account.
+- Local development with SMTP configured in `.env` will send real emails. Set `EMAIL_DELIVERY=outbox` locally to avoid that.
