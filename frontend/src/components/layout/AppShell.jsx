@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Bell, Globe, MoreHorizontal, Plus, RefreshCw, TriangleAlert } from "lucide-react";
@@ -21,6 +21,8 @@ import Topbar from "../navigation/Topbar";
 import UserCard from "../navigation/UserCard";
 import WorkspaceSwitcher from "../navigation/WorkspaceSwitcher";
 import { NAV_ITEMS, getRouteMeta } from "../navigation/navigationConfig";
+import ErrorBoundary from "../common/ErrorBoundary";
+import RouteLoading from "../common/RouteLoading";
 import MobileDrawer from "./MobileDrawer";
 import "./app-shell.css";
 
@@ -275,13 +277,19 @@ function ShellLayout() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
-              {isLegacyPage ? (
-                <div className="app-legacy-surface">
-                  <Outlet context={{ user, organization: activeWorkspace }} />
-                </div>
-              ) : (
-                <Outlet context={{ user, organization: activeWorkspace }} />
-              )}
+              {/* Crashes and on-demand page loading stay inside the shell,
+                  so the sidebar and topbar remain usable. */}
+              <ErrorBoundary inline resetKey={location.pathname}>
+                <Suspense fallback={<RouteLoading />}>
+                  {isLegacyPage ? (
+                    <div className="app-legacy-surface">
+                      <Outlet context={{ user, organization: activeWorkspace }} />
+                    </div>
+                  ) : (
+                    <Outlet context={{ user, organization: activeWorkspace }} />
+                  )}
+                </Suspense>
+              </ErrorBoundary>
             </motion.div>
           )}
         </main>

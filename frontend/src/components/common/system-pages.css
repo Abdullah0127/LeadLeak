@@ -1,0 +1,61 @@
+/* ==========================================================================
+   SYSTEM PAGES: 404, crash recovery and route loading states
+   Built only from existing design tokens so they match the redesign.
+   ========================================================================== */
+
+.ll-system-page {
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: var(--space-6);
+  place-items: center;
+}
+
+/* Inside the app shell: keep the sidebar, centre in the content area. */
+.ll-system-page--inline {
+  min-height: 60vh;
+  padding: var(--space-6) 0;
+}
+
+.ll-system-page__card {
+  width: 100%;
+  max-width: 520px;
+}
+
+.ll-system-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* --------------------------------------------------------------------------
+   ROUTE LOADING
+   -------------------------------------------------------------------------- */
+
+.ll-route-loading {
+  display: flex;
+  min-height: 40vh;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.ll-route-loading--full {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.ll-route-loading svg {
+  width: var(--icon-md);
+  height: var(--icon-md);
+  color: var(--ll-blue-600);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ll-route-loading svg {
+    animation: none;
+  }
+}

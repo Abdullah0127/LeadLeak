@@ -289,3 +289,38 @@ npm run dev
 ```
 
 This starts the frontend and backend concurrently. Do not start against production MongoDB or SMTP credentials for testing.
+
+
+## 20. Phase 1: Production foundation (2026-12-08)
+
+Branch: `phase-1-production-foundation` (from `backup/leadleak-2026-11-26`).
+
+### Backend
+
+- Unknown `/api/*` routes return JSON 404 (`middleware/errorHandlers.js`).
+- Global error handler: malformed JSON returns 400, oversized bodies return 413, other client errors keep their 4xx status with a generic message, and unexpected errors return a generic 500. Stack traces and internal messages are only logged on the server.
+- `GET /api/health/ready` returns 200 when MongoDB is connected and 503 when it is not. `GET /api/health` is unchanged.
+- Startup check (`config/env.js`): the server refuses to start when `MONGODB_URI` or `JWT_SECRET` is missing. It checks presence only.
+- Graceful shutdown (`utils/gracefulShutdown.js`): on SIGTERM/SIGINT the server stops accepting connections, stops the scheduler, waits up to 20 s for a running monitoring cycle, closes MongoDB and exits. A 25 s timeout forces exit. Uncaught exceptions are logged and trigger a clean shutdown with exit code 1. Unhandled rejections are logged.
+- `stopMonitoringScheduler()` was added to `services/monitoringScheduler.js`.
+- Auth rate limits are unchanged in production (10 per route, 20 per `/api/auth`, per 15 minutes). The values live in `config/rateLimits.js`. `AUTH_RATE_LIMIT_MAX` overrides them **only** when `NODE_ENV=test`.
+
+### Frontend
+
+- Pages load on demand (React.lazy). The main bundle dropped from 588 KB to 413 KB and the build size warning is gone. The homepage stays in the main bundle.
+- A styled 404 page (`pages/NotFound.jsx`).
+- A crash recovery screen (`components/common/ErrorBoundary.jsx`), app-wide and inside the app shell (the sidebar stays usable). A page file that fails to load after a new deployment shows "A new version is available, reload".
+- `/admin` shows the 404 page in production builds until the admin panel is built (Phase 5).
+- The unused `pages/legacy/WebsitesLegacy.jsx` was removed (it remains in git history).
+
+### Tests
+
+- Backend: 52/52 passing, up from 28/30. The two previous failures were the rate limiter blocking the suite's own requests.
+- New suites: `tests/unit/serverLifecycle.test.js`, `tests/integration/serverHardening.test.js` and `tests/security/authRateLimit.test.js`. The last one proves the 11th login attempt is blocked with the production limit.
+- Browser QA: 33/33 checks (desktop and mobile) against an isolated in-memory backend. Screenshots are in `E:/LeadLeak-design-review/phase-1-production-foundation-final-2`.
+
+### Deployment notes (not yet deployed)
+
+- With pm2, set `kill_timeout` to at least 25000 ms. pm2's default of 1.6 s kills the process before graceful shutdown can finish. systemd's default stop timeout of 90 s is sufficient.
+- Graceful shutdown was verified by unit tests. Real signal delivery cannot be exercised on Windows and should be checked once on the Linux VPS during the next planned deploy.
+- Uptime monitors may use `/api/health/ready` to detect database outages.

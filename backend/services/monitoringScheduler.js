@@ -215,3 +215,31 @@ export const startMonitoringScheduler = () => {
 
   return scheduledTask;
 };
+
+// ==========================================
+// STOP AUTOMATIC SCHEDULER (graceful shutdown)
+// ==========================================
+// Stops future cycles, then waits (up to waitMs) for a cycle that is
+// already running to finish, so checks and alert deliveries are not cut
+// off halfway. Resolves to true when no cycle is still running.
+
+export const isMonitoringCycleRunning = () => isMonitoringRunning;
+
+export const stopMonitoringScheduler = async ({
+  waitMs = 20000,
+  pollMs = 250,
+} = {}) => {
+  if (scheduledTask) {
+    await scheduledTask.destroy();
+    scheduledTask = null;
+    console.log("Automatic monitoring scheduler stopped.");
+  }
+
+  const deadline = Date.now() + waitMs;
+
+  while (isMonitoringRunning && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
+
+  return !isMonitoringRunning;
+};

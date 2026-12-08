@@ -4,8 +4,20 @@ import dotenv from "dotenv";
 import { pathToFileURL } from "node:url";
 import { rateLimit } from "express-rate-limit";
 import net from "node:net";
+import mongoose from "mongoose";
 import connectDB from "./config/db.js";
+import { validateEnvironment } from "./config/env.js";
+import { getAuthPrefixLimit } from "./config/rateLimits.js";
 import { isPublicIP } from "./utils/websiteSecurity.js";
+import {
+  CORS_REJECTION_MESSAGE,
+  apiNotFoundHandler,
+  globalErrorHandler,
+} from "./middleware/errorHandlers.js";
+import {
+  createShutdownHandler,
+  registerProcessHandlers,
+} from "./utils/gracefulShutdown.js";
 
 // ==========================================
 // ROUTE IMPORTS
@@ -25,7 +37,10 @@ import analyticsRoutes from "./routes/analyticsRoutes.js";
 // SERVICES
 // ==========================================
 
-import { startMonitoringScheduler } from "./services/monitoringScheduler.js";
+import {
+  startMonitoringScheduler,
+  stopMonitoringScheduler,
+} from "./services/monitoringScheduler.js";
 
 dotenv.config();
 
@@ -142,7 +157,7 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error("Origin is not allowed by CORS."));
+      return callback(new Error(CORS_REJECTION_MESSAGE));
     },
   }),
 );
@@ -152,7 +167,7 @@ app.use(
   "/api/auth",
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 20,
+    limit: getAuthPrefixLimit(),
     standardHeaders: "draft-8",
     legacyHeaders: false,
   }),
@@ -205,17 +220,26 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Return a controlled error for rejected CORS origins.
-app.use((error, req, res, next) => {
-  if (error?.message === "Origin is not allowed by CORS.") {
-    return res.status(403).json({
-      success: false,
-      message: "Origin is not allowed.",
-    });
-  }
+// Readiness: reports whether the database connection is usable.
+// Returns 503 while MongoDB is disconnected so monitors can tell
+// "process up" apart from "able to serve requests".
+app.get("/api/health/ready", (req, res) => {
+  const databaseReady = mongoose.connection.readyState === 1;
 
-  return next(error);
+  res.status(databaseReady ? 200 : 503).json({
+    success: databaseReady,
+    status: databaseReady ? "ready" : "not_ready",
+    database: databaseReady ? "connected" : "disconnected",
+    timestamp: new Date().toISOString(),
+  });
 });
+
+// ==========================================
+// 404 AND ERROR HANDLING (must stay last)
+// ==========================================
+
+app.use("/api", apiNotFoundHandler);
+app.use(globalErrorHandler);
 
 // ==========================================
 // START SERVER
@@ -226,6 +250,7 @@ const PORT = process.env.PORT || 5000;
 export { app };
 
 export const startServer = async () => {
+  validateEnvironment();
   await connectDB();
   startMonitoringScheduler();
 
@@ -238,7 +263,19 @@ export const startServer = async () => {
     console.log(`LeadLeak server running on port ${PORT}${HOST ? ` (${HOST} only)` : ""}`);
   };
 
-  return HOST ? app.listen(PORT, HOST, onListening) : app.listen(PORT, onListening);
+  const server = HOST
+    ? app.listen(PORT, HOST, onListening)
+    : app.listen(PORT, onListening);
+
+  const shutdown = createShutdownHandler({
+    server,
+    stopScheduler: () => stopMonitoringScheduler(),
+    closeDatabase: () => mongoose.disconnect(),
+  });
+
+  registerProcessHandlers(shutdown);
+
+  return server;
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

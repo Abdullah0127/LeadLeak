@@ -1,24 +1,37 @@
 import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 
-// PUBLIC PAGES
-import Home from "../pages/Home";
-import Login from "../pages/Login";
-import Register from "../pages/Register";
-import Alerts from "../pages/Alerts";
-
-// PRIVATE AREA PAGES
-import Dashboard from "../pages/Dashboard";
-import WorkspaceSetup from "../pages/WorkspaceSetup";
-import AdminLogin from "../pages/AdminLogin";
-import Websites from "../pages/Websites";
-import WebsiteDetails from "../pages/WebsiteDetails";
-import Analytics from "../pages/Analytics";
-
-// LAYOUTS
+// LAYOUTS AND SHARED (loaded with the first page)
 import PublicLayout from "../components/layout/PublicLayout";
 import ProtectedRoute from "../components/common/ProtectedRoute";
-import AppShell from "../components/layout/AppShell";
+import RouteLoading from "../components/common/RouteLoading";
+
+// The homepage is the main entry point, so it stays in the first download.
+import Home from "../pages/Home";
+
+// ==========================================
+// PAGES LOADED ON DEMAND
+// ==========================================
+// Each page below becomes its own file and is only downloaded when it is
+// visited, keeping the first load small. The app shell's own Suspense
+// boundary keeps the sidebar visible while a dashboard page loads.
+
+const Login = lazy(() => import("../pages/Login"));
+const Register = lazy(() => import("../pages/Register"));
+const WorkspaceSetup = lazy(() => import("../pages/WorkspaceSetup"));
+const AppShell = lazy(() => import("../components/layout/AppShell"));
+const Dashboard = lazy(() => import("../pages/Dashboard"));
+const Websites = lazy(() => import("../pages/Websites"));
+const WebsiteDetails = lazy(() => import("../pages/WebsiteDetails"));
+const Analytics = lazy(() => import("../pages/Analytics"));
+const Alerts = lazy(() => import("../pages/Alerts"));
+const NotFound = lazy(() => import("../pages/NotFound"));
+
+// The admin area is a placeholder until Phase 5. In production builds
+// /admin shows the 404 page; development builds keep the placeholder.
+const AdminLogin = import.meta.env.DEV
+  ? lazy(() => import("../pages/AdminLogin"))
+  : NotFound;
 
 // TEMPORARY DESIGN REVIEW PAGE (development builds only).
 // `import.meta.env.DEV` is false in production builds, so this route and
@@ -27,56 +40,40 @@ const StyleTile = import.meta.env.DEV ? lazy(() => import("../pages/StyleTile"))
 
 function AppRoutes() {
   return (
-    <Routes>
-      {/* PUBLIC WEBSITE ROUTES */}
-      <Route element={<PublicLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-      </Route>
-
-      {/* PROTECTED CUSTOMER ROUTES */}
-      <Route element={<ProtectedRoute />}>
-        {/* Workspace Setup */}
-        <Route path="/workspace/setup" element={<WorkspaceSetup />} />
-
-        {/* SHARED APP LAYOUT (sidebar, topbar, workspace switcher) */}
-        <Route element={<AppShell />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/websites" element={<Websites />} />
-          <Route path="/websites/:id" element={<WebsiteDetails />} />
-          <Route path="/analytics" element={<Analytics />} />
-          <Route path="/alerts" element={<Alerts />} />
+    <Suspense fallback={<RouteLoading fullScreen />}>
+      <Routes>
+        {/* PUBLIC WEBSITE ROUTES */}
+        <Route element={<PublicLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
         </Route>
-      </Route>
 
-      {/* ADMIN LOGIN */}
-      <Route path="/admin" element={<AdminLogin />} />
+        {/* PROTECTED CUSTOMER ROUTES */}
+        <Route element={<ProtectedRoute />}>
+          {/* Workspace Setup */}
+          <Route path="/workspace/setup" element={<WorkspaceSetup />} />
 
-      {/* TEMPORARY STYLE TILE (development only, remove after design sign-off) */}
-      {StyleTile && (
-        <Route
-          path="/style-tile"
-          element={
-            <Suspense fallback={null}>
-              <StyleTile />
-            </Suspense>
-          }
-        />
-      )}
+          {/* SHARED APP LAYOUT (sidebar, topbar, workspace switcher) */}
+          <Route element={<AppShell />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/websites" element={<Websites />} />
+            <Route path="/websites/:id" element={<WebsiteDetails />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/alerts" element={<Alerts />} />
+          </Route>
+        </Route>
 
-      {/* 404 PAGE */}
-      <Route
-        path="*"
-        element={
-          <div className="flex min-h-screen items-center justify-center">
-            <h1 className="text-2xl font-bold text-brand-700">
-              404 - Page Not Found
-            </h1>
-          </div>
-        }
-      />
-    </Routes>
+        {/* ADMIN (placeholder until Phase 5; 404 in production) */}
+        <Route path="/admin" element={<AdminLogin />} />
+
+        {/* TEMPORARY STYLE TILE (development only, remove after design sign-off) */}
+        {StyleTile && <Route path="/style-tile" element={<StyleTile />} />}
+
+        {/* 404 PAGE */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </Suspense>
   );
 }
 

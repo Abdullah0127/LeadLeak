@@ -14,6 +14,10 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 process.env.NODE_ENV = "test";
 process.env.JWT_SECRET = "leadleak_integration_test_secret_123456";
 process.env.JWT_EXPIRES_IN = "1d";
+// This suite makes more than ten auth requests. The override is honoured
+// only under NODE_ENV=test; tests/security/authRateLimit.test.js proves the
+// production limit still blocks the 11th attempt.
+process.env.AUTH_RATE_LIMIT_MAX = "1000";
 
 let mongoServer;
 let app;

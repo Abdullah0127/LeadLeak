@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 
 import SiteFooter from "../marketing/SiteFooter";
 import SiteHeader from "../marketing/SiteHeader";
+import RouteLoading from "../common/RouteLoading";
 
 // ==========================================
 // PUBLIC LAYOUT
@@ -41,7 +42,10 @@ function PublicLayout() {
       </a>
       <SiteHeader />
       <main id="main-content" className="ll-public__main">
-        <Outlet />
+        {/* Login and register load on demand; header and footer stay. */}
+        <Suspense fallback={<RouteLoading />}>
+          <Outlet />
+        </Suspense>
       </main>
       <SiteFooter />
     </div>

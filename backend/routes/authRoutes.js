@@ -4,6 +4,7 @@ import { rateLimit } from "express-rate-limit";
 import { registerUser, loginUser } from "../controllers/authController.js";
 
 import validateRequest from "../middleware/validateRequest.js";
+import { getAuthRouteLimit } from "../config/rateLimits.js";
 
 import { registerSchema, loginSchema } from "../utils/authValidation.js";
 
@@ -12,7 +13,7 @@ const router = express.Router();
 // AUTHENTICATION RATE LIMITER
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 10, // Maximum 10 requests
+  limit: getAuthRouteLimit(), // 10 requests (see config/rateLimits.js)
   standardHeaders: "draft-8",
   legacyHeaders: false,
   message: {
