@@ -119,6 +119,28 @@ const websiteSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    // ---------- scheduler (see services/jobRunner.js) ----------
+
+    // Minutes between automatic checks.
+    checkIntervalMinutes: {
+      type: Number,
+      default: 5,
+      min: 1,
+      max: 1440,
+    },
+
+    // When the next automatic check is due (null = as soon as possible).
+    nextCheckAt: {
+      type: Date,
+      default: null,
+    },
+
+    // A worker holds the website until this time while checking it.
+    checkLeaseUntil: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -141,6 +163,18 @@ websiteSchema.index(
   },
 );
 websiteSchema.index({ organization: 1, isArchived: 1, isMonitoringEnabled: 1 });
+
+// Scheduler: finds due websites without scanning idle ones.
+websiteSchema.index(
+  { nextCheckAt: 1 },
+  {
+    name: "scheduler_due_websites",
+    partialFilterExpression: {
+      isMonitoringEnabled: true,
+      verificationStatus: "verified",
+    },
+  },
+);
 
 const Website = mongoose.model("Website", websiteSchema);
 

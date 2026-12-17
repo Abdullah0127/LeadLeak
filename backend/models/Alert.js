@@ -4,6 +4,22 @@ import mongoose from "mongoose";
 // ALERT MODEL
 // ==========================================
 
+export const ALERT_TYPES = [
+  "website_down",
+  "website_recovered",
+  "ssl_expiring",
+  "form_failed",
+  "form_recovered",
+];
+
+export const ALERT_DELIVERY_STATUSES = [
+  "pending",
+  "sending",
+  "sent",
+  "failed",
+  "skipped",
+];
+
 const alertSchema = new mongoose.Schema(
   {
     // Organization receiving the alert
@@ -23,8 +39,15 @@ const alertSchema = new mongoose.Schema(
     // Type of alert
     type: {
       type: String,
-      enum: ["website_down", "website_recovered", "ssl_expiring"],
+      enum: ALERT_TYPES,
       required: true,
+    },
+
+    // Contact form related to this alert (form_failed / form_recovered)
+    contactFormMonitor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ContactFormMonitor",
+      default: null,
     },
 
     // Alert title
@@ -49,7 +72,9 @@ const alertSchema = new mongoose.Schema(
     // Notification delivery status
     status: {
       type: String,
-      enum: ["pending", "sending", "sent", "failed"],
+      // "skipped": every member turned this alert type off, so no email
+      // was needed.
+      enum: ALERT_DELIVERY_STATUSES,
       default: "pending",
     },
 

@@ -34,6 +34,11 @@ export const getAccountEmailLimit = () => testOverride() ?? ACCOUNT_EMAIL_LIMIT;
 export const getTokenLinkLimit = () => testOverride() ?? TOKEN_LINK_LIMIT;
 export const getPasswordCheckLimit = () => testOverride() ?? PASSWORD_CHECK_LIMIT;
 
+// Contact form tests and page inspections open a real browser: per user,
+// 15 min.
+export const FORM_TEST_LIMIT = 30;
+export const getFormTestLimit = () => testOverride() ?? FORM_TEST_LIMIT;
+
 // Shared express-rate-limit options with LeadLeak's JSON error body.
 export const limiterOptions = (limit, windowMs = 15 * 60 * 1000) => ({
   windowMs,

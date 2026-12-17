@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { KeyRound, Lock, Mail, Save, Send, ShieldCheck, Trash2, UserRound, X } from "lucide-react";
+import { Bell, KeyRound, Lock, Mail, Save, Send, ShieldCheck, Trash2, UserRound, X } from "lucide-react";
 
 import Button from "../components/design/Button";
 import Card from "../components/design/Card";
-import { StatusPill } from "../components/design/Feedback";
+import { Skeleton, StatusPill } from "../components/design/Feedback";
 import { Input } from "../components/design/Field";
 import Modal from "../components/design/Modal";
+import Switch from "../components/design/Switch";
 import Tabs from "../components/design/Tabs";
 import FormError from "../components/auth/FormError";
 import PasswordToggle from "../components/auth/PasswordToggle";
@@ -25,10 +26,13 @@ import "../components/account/account.css";
 //   DELETE /users/me/email      cancel a pending email change
 //   DELETE /users/me            delete account (soft delete)
 //   POST   /auth/resend-verification
+//   GET    /organizations/:id/notifications   my alert emails for this workspace
+//   PATCH  /organizations/:id/notifications
 
 const TABS = [
   { id: "profile", label: "Profile", icon: UserRound },
   { id: "security", label: "Security", icon: ShieldCheck },
+  { id: "notifications", label: "Notifications", icon: Bell },
   { id: "account", label: "Account", icon: Mail },
 ];
 
@@ -433,12 +437,92 @@ function DeleteAccountCard({ toast }) {
 }
 
 // ------------------------------------------
+// NOTIFICATIONS (per workspace)
+// ------------------------------------------
+const NOTIFICATION_OPTIONS = [
+  { key: "websiteDown", label: "Website down", description: "A website stopped responding (after two failed checks)." },
+  { key: "websiteRecovered", label: "Website recovered", description: "A website that was down is back online." },
+  { key: "sslExpiring", label: "SSL certificate expiring", description: "A certificate expires within 30 days." },
+  { key: "formFailed", label: "Contact form not working", description: "A contact form failed two tests in a row." },
+  { key: "formRecovered", label: "Contact form working again", description: "A failing contact form accepts messages again." },
+];
+
+function NotificationsPanel({ workspace, toast }) {
+  const workspaceId = workspace?._id;
+  const [state, setState] = useState({ status: "loading", values: null, error: "" });
+  const [saving, setSaving] = useState("");
+
+  useEffect(() => {
+    if (!workspaceId) return undefined;
+    const controller = new AbortController();
+    setState({ status: "loading", values: null, error: "" });
+    apiRequest(`/organizations/${workspaceId}/notifications`, { signal: controller.signal })
+      .then((data) => setState({ status: "ready", values: data.notifications, error: "" }))
+      .catch((error) => {
+        if (error.name !== "AbortError") setState({ status: "error", values: null, error: error.message });
+      });
+    return () => controller.abort();
+  }, [workspaceId]);
+
+  const toggle = async (key, value) => {
+    const previous = state.values;
+    setState((current) => ({ ...current, values: { ...current.values, [key]: value } }));
+    setSaving(key);
+    try {
+      const data = await apiRequest(`/organizations/${workspaceId}/notifications`, {
+        method: "PATCH",
+        body: { [key]: value },
+      });
+      setState((current) => ({ ...current, values: data.notifications }));
+      toast.success("Notification settings saved");
+    } catch (error) {
+      setState((current) => ({ ...current, values: previous }));
+      toast.error("Couldn't save notification settings", { description: error.message });
+    } finally {
+      setSaving("");
+    }
+  };
+
+  if (!workspaceId) {
+    return (
+      <Card title="Email alerts">
+        <p className="acct-muted">Create or join a workspace to choose its alert emails.</p>
+      </Card>
+    );
+  }
+
+  return (
+    <Card
+      title="Email alerts"
+      subtitle={`Which alert emails you receive for ${workspace.name}. Other members choose their own.`}
+    >
+      {state.status === "loading" && <Skeleton rounded="md" className="acct-skeleton" />}
+      {state.status === "error" && <FormError>{state.error}</FormError>}
+      {state.status === "ready" && (
+        <div className="acct-switches">
+          {NOTIFICATION_OPTIONS.map((option) => (
+            <Switch
+              key={option.key}
+              checked={Boolean(state.values?.[option.key])}
+              onChange={(value) => toggle(option.key, value)}
+              disabled={Boolean(saving)}
+              label={option.label}
+              description={option.description}
+            />
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// ------------------------------------------
 // PAGE
 // ------------------------------------------
 function Settings() {
   useDocumentTitle("Settings");
   const toast = useToast();
-  const { user, updateUser } = useWorkspace();
+  const { user, updateUser, activeWorkspace } = useWorkspace();
   const [tab, setTab] = useState("profile");
 
   return (
@@ -453,6 +537,7 @@ function Settings() {
       >
         {tab === "profile" && <ProfilePanel key={user?.name} user={user} updateUser={updateUser} toast={toast} />}
         {tab === "security" && <SecurityPanel updateUser={updateUser} toast={toast} />}
+        {tab === "notifications" && <NotificationsPanel workspace={activeWorkspace} toast={toast} />}
         {tab === "account" && (
           <>
             <EmailChangeCard user={user} updateUser={updateUser} toast={toast} />

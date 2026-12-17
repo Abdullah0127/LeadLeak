@@ -16,7 +16,10 @@ export const startTestServer = async ({ jwtSecret = "leadleak_phase2_test_secret
   process.env.APP_URL = "https://app.leadleak.test";
   for (const key of ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"]) delete process.env[key];
 
-  const mongoServer = await MongoMemoryServer.create();
+  const mongoServer = await MongoMemoryServer.create({
+    // A unique database per test file, so parallel files can never share data.
+    instance: { dbName: `leadleak_test_${process.pid}_${Date.now()}` },
+  });
   process.env.MONGODB_URI = mongoServer.getUri();
   await mongoose.connect(process.env.MONGODB_URI);
 

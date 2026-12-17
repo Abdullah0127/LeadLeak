@@ -1,6 +1,7 @@
-import Membership from "../models/Membership.js";
+import Membership, { NOTIFICATION_KEYS } from "../models/Membership.js";
 import Alert from "../models/Alert.js";
 import Website from "../models/Website.js";
+import ContactFormMonitor from "../models/ContactFormMonitor.js";
 
 import { sendEmail } from "./emailService.js";
 
@@ -79,7 +80,9 @@ export const sendAlertEmail = async (alert) => {
     const memberships = await Membership.find({
       organization: claimedAlert.organization,
       status: "active",
-    }).populate({
+    })
+      .select("user notifications")
+      .populate({
       path: "user",
       // Unconfirmed addresses (emailVerified: false) receive no alerts, so a
       // mistyped address never gets them. Legacy accounts have no value
@@ -91,12 +94,41 @@ export const sendAlertEmail = async (alert) => {
       select: "name email",
     });
 
+    // Members who turned this alert type off are left out. Missing
+    // preferences count as "on".
+    const preferenceKey = NOTIFICATION_KEYS[claimedAlert.type];
+    const reachable = memberships.filter((membership) => membership.user?.email);
+    const wanted = reachable.filter(
+      (membership) =>
+        !preferenceKey || membership.notifications?.[preferenceKey] !== false,
+    );
+
     // Get unique recipient email addresses
     const recipients = [
-      ...new Set(
-        memberships.map((membership) => membership.user?.email).filter(Boolean),
-      ),
+      ...new Set(wanted.map((membership) => membership.user.email)),
     ];
+
+    if (recipients.length === 0 && reachable.length > 0) {
+      // Everyone opted out of this alert type: nothing to send.
+      await Alert.updateOne(
+        { _id: claimedAlert._id, status: "sending", sendingAt: claimedAlert.sendingAt },
+        {
+          $set: {
+            status: "skipped",
+            sendingAt: null,
+            nextRetryAt: null,
+            lastDeliveryError: null,
+          },
+        },
+      );
+
+      return {
+        success: true,
+        skipped: true,
+        recipients: [],
+        message: "Every member turned this alert type off.",
+      };
+    }
 
     if (recipients.length === 0) {
       throw new Error(
@@ -115,6 +147,15 @@ export const sendAlertEmail = async (alert) => {
       : await Website.findById(claimedAlert.website);
 
     const websiteUrl = website?.url || "Website details unavailable";
+
+    // Form alerts also show the contact page that was tested.
+    let formUrl = null;
+    if (claimedAlert.contactFormMonitor) {
+      const monitor = await ContactFormMonitor.findById(claimedAlert.contactFormMonitor)
+        .select("formUrl")
+        .lean();
+      formUrl = monitor?.formUrl || null;
+    }
 
     // ==========================================
     // PREPARE EMAIL CONTENT
@@ -140,7 +181,7 @@ ${claimedAlert.title}
 
 ${claimedAlert.message}
 
-Website: ${websiteUrl}
+Website: ${websiteUrl}${formUrl ? `\nContact page: ${formUrl}` : ""}
 
 This notification was generated automatically by LeadLeak.
 
@@ -158,6 +199,7 @@ LeadLeak Team
             <strong>Website:</strong>
             ${safeWebsiteUrl}
           </p>
+          ${formUrl ? `<p><strong>Contact page:</strong> ${escapeHTML(formUrl)}</p>` : ""}
 
           <hr style="border: 0; border-top: 1px solid #E8DFD3; margin: 24px 0;" />
 

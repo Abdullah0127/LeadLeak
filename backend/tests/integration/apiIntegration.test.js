@@ -29,7 +29,10 @@ let baseURL;
 // ========================================
 
 before(async () => {
-  mongoServer = await MongoMemoryServer.create();
+  mongoServer = await MongoMemoryServer.create({
+    // A unique database per test file, so parallel files can never share data.
+    instance: { dbName: `leadleak_test_${process.pid}_${Date.now()}` },
+  });
 
   process.env.MONGODB_URI = mongoServer.getUri();
 

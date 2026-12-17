@@ -360,6 +360,12 @@ export const toggleWebsiteMonitoring = async (req, res) => {
       });
     }
 
+    // Turning monitoring on schedules the first automatic check right away.
+    if (enabled && !website.isMonitoringEnabled) {
+      website.nextCheckAt = new Date();
+      website.checkLeaseUntil = null;
+    }
+
     website.isMonitoringEnabled = enabled;
 
     await website.save();

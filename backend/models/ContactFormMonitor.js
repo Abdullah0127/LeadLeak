@@ -58,10 +58,60 @@ const contactFormMonitorSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Result of the most recent test. "blocked" means the form could not
+    // be tested automatically (for example it requires a CAPTCHA).
     lastStatus: {
+      type: String,
+      enum: ["unknown", "working", "failed", "blocked"],
+      default: "unknown",
+    },
+
+    // Confirmed state used for alerts: a form is only "failed" after
+    // FORM_FAILURE_CONFIRMATION_COUNT failed tests in a row.
+    confirmedStatus: {
       type: String,
       enum: ["unknown", "working", "failed"],
       default: "unknown",
+    },
+
+    consecutiveFailures: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+
+    // Which <form> on the page to test (index among the page's forms).
+    // null = pick the most likely contact form automatically.
+    formIndex: {
+      type: Number,
+      default: null,
+      min: 0,
+      max: 50,
+    },
+
+    // Hours between automatic tests.
+    checkIntervalHours: {
+      type: Number,
+      enum: [1, 6, 12, 24, 48, 168],
+      default: 24,
+    },
+
+    // ---------- scheduler (see services/jobRunner.js) ----------
+
+    nextCheckAt: {
+      type: Date,
+      default: null,
+    },
+
+    checkLeaseUntil: {
+      type: Date,
+      default: null,
+    },
+
+    // Set while a "Test now" request is running (one at a time per form).
+    manualTestStartedAt: {
+      type: Date,
+      default: null,
     },
 
     lastResponseTime: {
@@ -101,6 +151,15 @@ contactFormMonitorSchema.index({
   isMonitoringEnabled: 1,
   lastCheckedAt: 1,
 });
+
+// Scheduler: finds due monitors without scanning disabled ones.
+contactFormMonitorSchema.index(
+  { nextCheckAt: 1 },
+  {
+    name: "scheduler_due_forms",
+    partialFilterExpression: { isMonitoringEnabled: true },
+  },
+);
 
 // ==========================================
 // MODEL

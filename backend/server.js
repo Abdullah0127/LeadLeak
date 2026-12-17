@@ -1,3 +1,6 @@
+// Must stay the first import: loads .env before other modules read it.
+import "./config/loadEnv.js";
+
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -40,11 +43,13 @@ import invitationRoutes from "./routes/invitationRoutes.js";
 // ==========================================
 
 import {
+  isSchedulerEnabled,
   startMonitoringScheduler,
   stopMonitoringScheduler,
 } from "./services/monitoringScheduler.js";
+import { closeBrowserPool } from "./services/browserPool.js";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const app = express();
 app.disable("x-powered-by");
@@ -257,7 +262,14 @@ export { app };
 export const startServer = async () => {
   validateEnvironment();
   await connectDB();
-  startMonitoringScheduler();
+
+  // SCHEDULER_ENABLED=false runs this process as API only; run
+  // `npm run worker` elsewhere for the checks (see worker.js).
+  if (isSchedulerEnabled()) {
+    startMonitoringScheduler();
+  } else {
+    console.log("Scheduler disabled in this process (SCHEDULER_ENABLED=false).");
+  }
 
   // HOST: the network address to listen on. On the VPS set HOST=127.0.0.1 so
   // only Apache (on the same machine) can reach the backend. Unset = current
@@ -274,7 +286,12 @@ export const startServer = async () => {
 
   const shutdown = createShutdownHandler({
     server,
-    stopScheduler: () => stopMonitoringScheduler(),
+    stopScheduler: async () => {
+      const finished = await stopMonitoringScheduler();
+      // Also closes the browser used by "Test now" requests.
+      await closeBrowserPool();
+      return finished;
+    },
     closeDatabase: () => mongoose.disconnect(),
   });
 

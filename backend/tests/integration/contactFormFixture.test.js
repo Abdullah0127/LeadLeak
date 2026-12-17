@@ -1,4 +1,7 @@
-import test from "node:test";
+// Loopback pages are only reachable by the form browser under NODE_ENV=test.
+process.env.NODE_ENV = "test";
+
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import fs from "node:fs";
@@ -9,6 +12,9 @@ import {
   inspectContactFormPage,
   testLocalContactForm,
 } from "../../services/contactFormBrowserService.js";
+import { closeBrowserPool } from "../../services/browserPool.js";
+
+after(() => closeBrowserPool());
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

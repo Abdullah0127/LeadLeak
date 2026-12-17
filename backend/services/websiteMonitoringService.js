@@ -105,15 +105,6 @@ export const checkWebsite = async (website) => {
   try {
   const startTime = Date.now();
 
-  // Get the previous monitoring result.
-  const previousCheck = await MonitoringCheck.findOne({
-    website: website._id,
-    organization: website.organization,
-    ...(website.monitoringUrlChangedAt
-      ? { checkedAt: { $gte: website.monitoringUrlChangedAt } }
-      : {}),
-  }).sort({ checkedAt: -1 });
-
   let observedStatus = "down";
   let httpStatusCode = null;
   let responseTime = null;
@@ -180,11 +171,9 @@ export const checkWebsite = async (website) => {
 
   clearTimeout(checkTimeout);
 
-  const previousConfirmedStatus =
-    website.confirmedStatus ||
-    (previousCheck?.status === "up" || previousCheck?.status === "down"
-      ? previousCheck.status
-      : "unknown");
+  // The website document always carries its confirmed status (the field
+  // defaults to "unknown"), so no history lookup is needed per check.
+  const previousConfirmedStatus = website.confirmedStatus || "unknown";
 
   let status = previousConfirmedStatus;
   let consecutiveFailures = Number(website.consecutiveFailures) || 0;
@@ -226,25 +215,52 @@ export const checkWebsite = async (website) => {
   // UPDATE CONFIRMED WEBSITE STATUS
   // ==========================================
 
-  website.lastCheckedAt = monitoringCheck.checkedAt;
-  website.lastStatus = status;
-  website.confirmedStatus = status;
-  website.consecutiveFailures = consecutiveFailures;
+  // Conditional on the previous confirmed status: when two checks of the
+  // same website finish together (another server, or "Check now" during a
+  // scheduled run), only one can make the up/down transition, so the
+  // alert is created exactly once.
+  const statusUpdate = {
+    lastCheckedAt: monitoringCheck.checkedAt,
+    lastStatus: status,
+    confirmedStatus: status,
+    consecutiveFailures,
+  };
 
-  await website.save();
+  const transitioned = await Website.findOneAndUpdate(
+    {
+      _id: website._id,
+      confirmedStatus:
+        previousConfirmedStatus === "unknown"
+          ? { $in: ["unknown", null] }
+          : previousConfirmedStatus,
+    },
+    { $set: statusUpdate },
+    { returnDocument: "after" },
+  );
+
+  if (!transitioned) {
+    // Someone else changed the status first; keep their transition and
+    // only record when this check ran.
+    await Website.updateOne(
+      { _id: website._id },
+      { $set: { lastCheckedAt: monitoringCheck.checkedAt } },
+    );
+  }
+
+  Object.assign(website, transitioned ? statusUpdate : { lastCheckedAt: monitoringCheck.checkedAt });
 
   // ==========================================
   // CREATE STATUS CHANGE ALERTS
   // ==========================================
 
   try {
-    if (previousConfirmedStatus !== "down" && status === "down") {
+    if (!transitioned) {
+      // No alerts: the other check already handled this transition.
+    } else if (previousConfirmedStatus !== "down" && status === "down") {
       await createWebsiteDownAlert(website);
 
       console.log(`Website DOWN alert created: ${website.url}`);
-    }
-
-    if (previousConfirmedStatus === "down" && status === "up") {
+    } else if (previousConfirmedStatus === "down" && status === "up") {
       await createWebsiteRecoveredAlert(website);
 
       console.log(`Website RECOVERED alert created: ${website.url}`);

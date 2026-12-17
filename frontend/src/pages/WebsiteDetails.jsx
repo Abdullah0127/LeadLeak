@@ -32,6 +32,7 @@ import Switch from "../components/design/Switch";
 import Tabs from "../components/design/Tabs";
 import { Badge, EmptyState, Skeleton, StatusPill } from "../components/design/Feedback";
 import { ALERT_TYPE_META } from "../components/navigation/alertMeta";
+import ContactFormsPanel from "../components/forms/ContactFormsPanel";
 import EditWebsiteModal from "../components/websites/EditWebsiteModal";
 import VerificationPanel from "../components/websites/VerificationPanel";
 import {
@@ -921,6 +922,9 @@ function WebsiteDetails() {
           </Card>
         </div>
       </div>
+
+      {/* CONTACT FORMS */}
+      <ContactFormsPanel website={website} organization={organization} verified={verified} />
 
       {!verified && (
         <p className="wd-footnote">

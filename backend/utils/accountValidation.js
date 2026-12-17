@@ -61,3 +61,15 @@ export const transferOwnershipSchema = z.object({
   memberId: z.string().trim().regex(/^[a-f0-9]{24}$/i, "Invalid member."),
   password: currentPassword,
 });
+
+// Notification preferences: any subset of the known keys, booleans only.
+export const notificationPreferencesSchema = z
+  .object({
+    websiteDown: z.boolean().optional(),
+    websiteRecovered: z.boolean().optional(),
+    sslExpiring: z.boolean().optional(),
+    formFailed: z.boolean().optional(),
+    formRecovered: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, "Nothing to update.");

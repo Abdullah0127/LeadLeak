@@ -1,11 +1,23 @@
-import cron from "node-cron";
-
 import Website from "../models/Website.js";
 import Alert from "../models/Alert.js";
 import Organization from "../models/Organization.js";
+import ContactFormMonitor from "../models/ContactFormMonitor.js";
 
 import { checkWebsite } from "./websiteMonitoringService.js";
 import { sendAlertEmail } from "./alertEmailService.js";
+import { closeBrowserPool } from "./browserPool.js";
+import {
+  FORM_RETRY_MINUTES,
+  nextFormCheckAt,
+  runContactFormMonitor,
+} from "./contactFormRunService.js";
+import {
+  claimDueDocument,
+  createJobRunner,
+  releaseDocument,
+  withJitter,
+} from "./jobRunner.js";
+import { envInt } from "../utils/concurrency.js";
 
 import {
   MAX_DELIVERY_ATTEMPTS,
@@ -15,9 +27,46 @@ import {
 // ==========================================
 // AUTOMATIC MONITORING SCHEDULER
 // ==========================================
+// Three independent loops:
+//
+// 1. Websites: every website is checked every `checkIntervalMinutes`
+//    (default 5). Up to MONITOR_CONCURRENCY checks run in parallel per
+//    process (default 20), so 1,000 websites take seconds, not an hour.
+// 2. Contact forms: each monitor is tested every `checkIntervalHours`
+//    (default 24) in a real browser, FORM_CHECK_CONCURRENCY at a time.
+// 3. Alert emails: stuck deliveries are recovered and failed ones retried
+//    every minute.
+//
+// Jobs are claimed with database leases (see jobRunner.js), so several
+// backend processes or servers can run this scheduler side by side to
+// scale out. Set SCHEDULER_ENABLED=false on API-only processes.
 
-let isMonitoringRunning = false;
-let scheduledTask = null;
+const MINUTE = 60 * 1000;
+
+const POLL_MS = envInt("SCHEDULER_POLL_SECONDS", 15, { min: 1, max: 300 }) * 1000;
+const WEBSITE_CONCURRENCY = envInt("MONITOR_CONCURRENCY", 20, { min: 1, max: 500 });
+const FORM_CONCURRENCY = envInt("FORM_CHECK_CONCURRENCY", 2, { min: 1, max: 16 });
+const EMAIL_CYCLE_MS = 60 * 1000;
+
+// A worker that dies mid-check releases its items after these leases.
+const WEBSITE_LEASE_MS = 2 * MINUTE;
+const FORM_LEASE_MS = 5 * MINUTE;
+
+export const WEBSITE_ELIGIBLE_FILTER = {
+  isMonitoringEnabled: true,
+  verificationStatus: "verified",
+  isArchived: { $ne: true },
+};
+
+export const FORM_ELIGIBLE_FILTER = {
+  isMonitoringEnabled: true,
+  isArchived: { $ne: true },
+};
+
+let emailTimer = null;
+let emailCycleRunning = false;
+let websiteRunner = null;
+let formRunner = null;
 
 // ==========================================
 // RECOVER STUCK EMAIL DELIVERIES
@@ -103,7 +152,9 @@ const processPendingEmailRetries = async () => {
       .sort({ nextRetryAt: 1 })
       .limit(50);
 
-    console.log(`Found ${pendingAlerts.length} email(s) ready for retry.`);
+    if (pendingAlerts.length > 0) {
+      console.log(`Found ${pendingAlerts.length} email(s) ready for retry.`);
+    }
 
     for (const alert of pendingAlerts) {
       try {
@@ -120,18 +171,55 @@ const processPendingEmailRetries = async () => {
   }
 };
 
+const runEmailCycle = async () => {
+  if (emailCycleRunning) return;
+  emailCycleRunning = true;
+
+  try {
+    await recoverStuckEmailDeliveries();
+    await processPendingEmailRetries();
+  } finally {
+    emailCycleRunning = false;
+  }
+};
+
+// ==========================================
+// ACTIVE WORKSPACE CACHE
+// ==========================================
+// Closing a workspace already turns its monitoring off; this is a second
+// safety net. Cached for a minute so it costs one query per workspace per
+// minute instead of one per check.
+
+const ORGANIZATION_CACHE_MS = 60 * 1000;
+const organizationCache = new Map();
+
+export const isOrganizationActive = async (organizationId) => {
+  const key = String(organizationId);
+  const cached = organizationCache.get(key);
+
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.active;
+  }
+
+  const active = Boolean(
+    await Organization.exists({ _id: organizationId, isActive: true }),
+  );
+
+  if (organizationCache.size > 10000) organizationCache.clear();
+  organizationCache.set(key, { active, expiresAt: Date.now() + ORGANIZATION_CACHE_MS });
+
+  return active;
+};
+
 // ==========================================
 // SELECT WEBSITES TO MONITOR
 // ==========================================
+// Verified, monitoring-enabled, non-archived websites whose organization
+// (workspace) is still active. Used for reporting and tests; the scheduler
+// itself claims due websites one at a time.
 
-// Verified, monitoring-enabled, non-archived websites whose
-// organization (workspace) is still active.
 export const getWebsitesToMonitor = async () => {
-  const websites = await Website.find({
-    verificationStatus: "verified",
-    isMonitoringEnabled: true,
-    isArchived: { $ne: true },
-  });
+  const websites = await Website.find(WEBSITE_ELIGIBLE_FILTER);
 
   if (websites.length === 0) {
     return websites;
@@ -156,90 +244,150 @@ export const getWebsitesToMonitor = async () => {
 };
 
 // ==========================================
+// JOBS
+// ==========================================
+
+export const runWebsiteJob = async (website) => {
+  const intervalMs = (Number(website.checkIntervalMinutes) || 5) * MINUTE;
+  let nextCheckAt = withJitter(new Date(Date.now() + intervalMs), 15000);
+
+  try {
+    if (!(await isOrganizationActive(website.organization))) {
+      nextCheckAt = new Date(Date.now() + 60 * MINUTE);
+      return { skipped: true };
+    }
+
+    return await checkWebsite(website);
+  } catch (error) {
+    console.error(`Monitoring failed for ${website.url}:`, error.message);
+    return { success: false, error: error.message };
+  } finally {
+    await releaseDocument(Website, website._id, nextCheckAt).catch((error) =>
+      console.error(`Could not reschedule website ${website._id}:`, error.message),
+    );
+  }
+};
+
+export const runFormJob = async (monitor) => {
+  let nextCheckAt = new Date(Date.now() + FORM_RETRY_MINUTES * MINUTE);
+
+  try {
+    const { monitor: updated, check } = await runContactFormMonitor(monitor, {
+      trigger: "scheduled",
+    });
+
+    nextCheckAt = nextFormCheckAt(updated || monitor, { status: check.status });
+
+    return { status: check.status };
+  } catch (error) {
+    if (error.code === "BUSY") {
+      nextCheckAt = new Date(Date.now() + 2 * MINUTE);
+    } else if (error.code === "WEBSITE_NOT_TESTABLE") {
+      nextCheckAt = new Date(Date.now() + 6 * 60 * MINUTE);
+    } else {
+      console.error(`Contact form test failed for monitor ${monitor._id}:`, error.message);
+    }
+
+    return { error: error.message };
+  } finally {
+    await releaseDocument(
+      ContactFormMonitor,
+      monitor._id,
+      withJitter(nextCheckAt, 5 * MINUTE),
+    ).catch((error) =>
+      console.error(`Could not reschedule form monitor ${monitor._id}:`, error.message),
+    );
+  }
+};
+
+const createWebsiteRunner = () =>
+  createJobRunner({
+    name: "websites",
+    concurrency: WEBSITE_CONCURRENCY,
+    pollMs: POLL_MS,
+    claim: () => claimDueDocument(Website, WEBSITE_ELIGIBLE_FILTER, WEBSITE_LEASE_MS),
+    run: runWebsiteJob,
+  });
+
+const createFormRunner = () =>
+  createJobRunner({
+    name: "contact-forms",
+    concurrency: FORM_CONCURRENCY,
+    pollMs: POLL_MS,
+    claim: () => claimDueDocument(ContactFormMonitor, FORM_ELIGIBLE_FILTER, FORM_LEASE_MS),
+    run: runFormJob,
+  });
+
+// ==========================================
 // START AUTOMATIC SCHEDULER
 // ==========================================
 
+export const isSchedulerEnabled = (env = process.env) =>
+  String(env.SCHEDULER_ENABLED ?? "true").trim().toLowerCase() !== "false";
+
 export const startMonitoringScheduler = () => {
-  if (scheduledTask) {
+  if (websiteRunner) {
     console.log("Automatic monitoring scheduler is already running.");
-    return scheduledTask;
+    return { websiteRunner, formRunner };
   }
 
-  scheduledTask = cron.schedule("*/5 * * * *", async () => {
-    if (isMonitoringRunning) {
-      console.log("Previous monitoring cycle is still running.");
-      return;
-    }
+  websiteRunner = createWebsiteRunner();
+  formRunner = createFormRunner();
 
-    isMonitoringRunning = true;
+  websiteRunner.start();
+  formRunner.start();
 
-    console.log("Starting automatic monitoring cycle...");
-
-    try {
-      // Recover alerts left in sending state
-      await recoverStuckEmailDeliveries();
-
-      // Process failed email deliveries ready for retry
-      await processPendingEmailRetries();
-
-      // Find verified websites with monitoring enabled
-      // in active organizations
-      const websites = await getWebsitesToMonitor();
-
-      console.log(`Found ${websites.length} websites to monitor.`);
-
-      // Monitor websites one by one
-      for (const website of websites) {
-        try {
-          const result = await checkWebsite(website);
-
-          console.log(
-            `Monitoring result: ${website.url} - ${result.status.toUpperCase()}`,
-          );
-        } catch (error) {
-          console.error(`Monitoring failed for ${website.url}:`, error.message);
-        }
-      }
-
-      console.log("Automatic monitoring cycle completed.");
-    } catch (error) {
-      console.error("Automatic monitoring scheduler error:", error);
-    } finally {
-      isMonitoringRunning = false;
-    }
-  });
+  emailTimer = setInterval(runEmailCycle, EMAIL_CYCLE_MS);
+  emailTimer.unref?.();
+  runEmailCycle();
 
   console.log(
-    "Automatic monitoring and email retry scheduler started (every 5 minutes).",
+    `Monitoring scheduler started (websites x${WEBSITE_CONCURRENCY}, forms x${FORM_CONCURRENCY}, polling every ${POLL_MS / 1000}s).`,
   );
 
-  return scheduledTask;
+  return { websiteRunner, formRunner };
 };
 
 // ==========================================
 // STOP AUTOMATIC SCHEDULER (graceful shutdown)
 // ==========================================
-// Stops future cycles, then waits (up to waitMs) for a cycle that is
-// already running to finish, so checks and alert deliveries are not cut
-// off halfway. Resolves to true when no cycle is still running.
+// Stops claiming new work, then waits (up to waitMs) for checks and email
+// deliveries that are already running, so nothing is cut off halfway.
+// Resolves to true when everything finished in time.
 
-export const isMonitoringCycleRunning = () => isMonitoringRunning;
+export const isMonitoringCycleRunning = () =>
+  emailCycleRunning ||
+  Boolean(websiteRunner && websiteRunner.active > 0) ||
+  Boolean(formRunner && formRunner.active > 0);
 
 export const stopMonitoringScheduler = async ({
   waitMs = 20000,
   pollMs = 250,
 } = {}) => {
-  if (scheduledTask) {
-    await scheduledTask.destroy();
-    scheduledTask = null;
-    console.log("Automatic monitoring scheduler stopped.");
+  const wasRunning = Boolean(websiteRunner);
+
+  if (emailTimer) {
+    clearInterval(emailTimer);
+    emailTimer = null;
   }
 
-  const deadline = Date.now() + waitMs;
+  const runners = [websiteRunner, formRunner].filter(Boolean);
+  websiteRunner = null;
+  formRunner = null;
 
-  while (isMonitoringRunning && Date.now() < deadline) {
+  const results = await Promise.all(
+    runners.map((runner) => runner.stop({ waitMs, checkMs: pollMs })),
+  );
+
+  const deadline = Date.now() + waitMs;
+  while (emailCycleRunning && Date.now() < deadline) {
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
 
-  return !isMonitoringRunning;
+  if (wasRunning) {
+    await closeBrowserPool();
+    console.log("Automatic monitoring scheduler stopped.");
+  }
+
+  return results.every(Boolean) && !emailCycleRunning;
 };

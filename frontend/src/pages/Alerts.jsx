@@ -21,12 +21,21 @@ const alertTypes = {
     label: "SSL Expiring",
     style: "bg-amber-50 text-amber-700",
   },
+  form_failed: {
+    label: "Form Not Working",
+    style: "bg-red-50 text-red-700",
+  },
+  form_recovered: {
+    label: "Form Working Again",
+    style: "bg-green-50 text-green-700",
+  },
 };
 
 const deliveryStyles = {
   pending: "bg-amber-50 text-amber-700",
   sent: "bg-green-50 text-green-700",
   failed: "bg-red-50 text-red-700",
+  skipped: "bg-gray-100 text-gray-700",
 };
 
 // ========================================
@@ -193,6 +202,8 @@ function Alerts() {
               <option value="website_down">Website down</option>
               <option value="website_recovered">Recovered</option>
               <option value="ssl_expiring">SSL expiring</option>
+              <option value="form_failed">Form not working</option>
+              <option value="form_recovered">Form working again</option>
             </select>
           </label>
           <label className="text-xs font-semibold text-muted sm:w-44">
@@ -210,6 +221,7 @@ function Alerts() {
               <option value="sending">Sending</option>
               <option value="sent">Sent</option>
               <option value="failed">Failed</option>
+              <option value="skipped">Skipped (turned off)</option>
             </select>
           </label>
           <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm font-semibold text-ink">
@@ -308,8 +320,9 @@ function Alerts() {
                           >
                             Email: {status}
                           </span>
+                          {/* Same rule as the server's "test events" filter (title only). */}
                           {/(retry reliability test|controlled|simulated|test)/i.test(
-                            `${alert.title} ${alert.message}`,
+                            alert.title || "",
                           ) && (
                             <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
                               Test event
@@ -328,6 +341,11 @@ function Alerts() {
                         <p className="mt-3 text-sm font-medium text-ink">
                           Website: {alert.website?.name || "Unknown website"}
                         </p>
+                        {alert.contactFormMonitor?.name && (
+                          <p className="mt-1 text-sm text-muted">
+                            Form: {alert.contactFormMonitor.name}
+                          </p>
+                        )}
 
                         {alert.website?.url && (
                           <a

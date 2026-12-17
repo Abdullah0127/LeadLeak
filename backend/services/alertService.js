@@ -111,3 +111,33 @@ export const createSSLExpiringAlert = async (website, expiresAt) => {
     throw error;
   }
 };
+
+// ==========================================
+// CONTACT FORM ALERTS
+// ==========================================
+
+const formLabel = (monitor) => monitor.name || "Contact form";
+
+export const createFormFailedAlert = async (monitor, website, reason) => {
+  return createAndNotifyAlert({
+    organization: monitor.organization,
+    website: monitor.website?._id || monitor.website,
+    contactFormMonitor: monitor._id,
+    type: "form_failed",
+    title: `Contact form is not working: ${formLabel(monitor)}`,
+    message: `LeadLeak submitted a test message through "${formLabel(monitor)}" on ${website?.url || monitor.formUrl} and it failed${reason ? `: ${reason}` : "."} Visitors may not be able to reach you.`,
+    status: "pending",
+  });
+};
+
+export const createFormRecoveredAlert = async (monitor, website) => {
+  return createAndNotifyAlert({
+    organization: monitor.organization,
+    website: monitor.website?._id || monitor.website,
+    contactFormMonitor: monitor._id,
+    type: "form_recovered",
+    title: `Contact form is working again: ${formLabel(monitor)}`,
+    message: `"${formLabel(monitor)}" on ${website?.url || monitor.formUrl} accepted a test message successfully again.`,
+    status: "pending",
+  });
+};

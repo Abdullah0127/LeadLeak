@@ -24,6 +24,16 @@ const membershipSchema = new mongoose.Schema(
       default: "member",
     },
 
+    // Which alert emails this member receives for this workspace.
+    // Missing values count as "on", so existing members need no migration.
+    notifications: {
+      websiteDown: { type: Boolean, default: true },
+      websiteRecovered: { type: Boolean, default: true },
+      sslExpiring: { type: Boolean, default: true },
+      formFailed: { type: Boolean, default: true },
+      formRecovered: { type: Boolean, default: true },
+    },
+
     // Membership status
     status: {
       type: String,
@@ -38,6 +48,18 @@ const membershipSchema = new mongoose.Schema(
 
 // A user can have only one membership per organization
 membershipSchema.index({ user: 1, organization: 1 }, { unique: true });
+
+// Alerts look up every active member of a workspace.
+membershipSchema.index({ organization: 1, status: 1 });
+
+// Alert type -> notification preference key.
+export const NOTIFICATION_KEYS = {
+  website_down: "websiteDown",
+  website_recovered: "websiteRecovered",
+  ssl_expiring: "sslExpiring",
+  form_failed: "formFailed",
+  form_recovered: "formRecovered",
+};
 
 const Membership = mongoose.model("Membership", membershipSchema);
 

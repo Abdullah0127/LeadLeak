@@ -18,7 +18,7 @@ export const NAV_ITEMS = [
   { id: "overview", label: "Overview", path: "/dashboard", icon: LayoutDashboard },
   { id: "websites", label: "Websites", path: "/websites", icon: Globe },
   { id: "analytics", label: "Analytics", path: "/analytics", icon: BarChart3 },
-  { id: "forms", label: "Form Monitoring", icon: FileCheck2, soon: true },
+  { id: "forms", label: "Form Monitoring", path: "/forms", icon: FileCheck2 },
   { id: "alerts", label: "Alerts", path: "/alerts", icon: Bell },
   { id: "workspaces", label: "Workspace", path: "/workspace", icon: Building2 },
   { id: "settings", label: "Settings", path: "/settings", icon: Settings },
@@ -39,7 +39,7 @@ export const ROUTE_META = [
   {
     match: (path) => path.startsWith("/websites/"),
     title: "Website details",
-    description: "Uptime, response time and check history.",
+    description: "Uptime, response time, contact forms and check history.",
   },
   {
     match: (path) => path === "/analytics",
@@ -47,9 +47,14 @@ export const ROUTE_META = [
     description: "Uptime and performance across your websites.",
   },
   {
+    match: (path) => path === "/forms",
+    title: "Form monitoring",
+    description: "Contact forms LeadLeak tests across your websites.",
+  },
+  {
     match: (path) => path === "/alerts",
     title: "Alerts",
-    description: "Downtime, recovery and SSL notifications.",
+    description: "Downtime, recovery, SSL and contact form notifications.",
   },
   {
     match: (path) => path === "/workspace",

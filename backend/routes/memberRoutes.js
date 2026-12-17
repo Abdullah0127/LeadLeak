@@ -12,6 +12,10 @@ import {
   transferOwnership,
   updateMemberRole,
 } from "../controllers/memberController.js";
+import {
+  getMyNotifications,
+  updateMyNotifications,
+} from "../controllers/notificationController.js";
 import protect, { requireVerifiedEmail } from "../middleware/authMiddleware.js";
 import validateRequest from "../middleware/validateRequest.js";
 import {
@@ -20,6 +24,7 @@ import {
   limiterOptions,
 } from "../config/rateLimits.js";
 import {
+  notificationPreferencesSchema,
   inviteMemberSchema,
   transferOwnershipSchema,
   updateMemberRoleSchema,
@@ -45,6 +50,14 @@ router.post(
   passwordCheckLimiter,
   validateRequest(transferOwnershipSchema),
   transferOwnership,
+);
+
+// MY NOTIFICATION PREFERENCES (for this workspace)
+router.get("/notifications", getMyNotifications);
+router.patch(
+  "/notifications",
+  validateRequest(notificationPreferencesSchema),
+  updateMyNotifications,
 );
 
 // INVITATIONS

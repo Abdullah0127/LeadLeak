@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-import Alert from "../models/Alert.js";
+import Alert, { ALERT_DELIVERY_STATUSES, ALERT_TYPES } from "../models/Alert.js";
 import Membership from "../models/Membership.js";
 
 // ==========================================
@@ -45,11 +45,11 @@ export const getOrganizationAlerts = async (req, res) => {
 
     const filters = { organization: organizationId };
 
-    if (["website_down", "website_recovered", "ssl_expiring"].includes(req.query.type)) {
+    if (ALERT_TYPES.includes(req.query.type)) {
       filters.type = req.query.type;
     }
 
-    if (["pending", "sending", "sent", "failed"].includes(req.query.status)) {
+    if (ALERT_DELIVERY_STATUSES.includes(req.query.status)) {
       filters.status = req.query.status;
     }
 
@@ -64,6 +64,7 @@ export const getOrganizationAlerts = async (req, res) => {
     const [alerts, total] = await Promise.all([
       Alert.find(filters)
         .populate("website", "name url")
+        .populate("contactFormMonitor", "name formUrl")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)

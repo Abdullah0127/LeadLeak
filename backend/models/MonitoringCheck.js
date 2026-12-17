@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+import { historyRetentionSeconds } from "../config/retention.js";
+
 // ==========================================
 // MONITORING CHECK MODEL
 // ==========================================
@@ -75,6 +77,15 @@ const monitoringCheckSchema = new mongoose.Schema(
 
 monitoringCheckSchema.index({ website: 1, checkedAt: -1 });
 monitoringCheckSchema.index({ organization: 1, checkedAt: -1 });
+
+// Optional automatic clean-up of old history (see config/retention.js).
+const retentionSeconds = historyRetentionSeconds();
+if (retentionSeconds) {
+  monitoringCheckSchema.index(
+    { checkedAt: 1 },
+    { expireAfterSeconds: retentionSeconds, name: "history_retention" },
+  );
+}
 
 const MonitoringCheck = mongoose.model(
   "MonitoringCheck",

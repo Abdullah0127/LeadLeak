@@ -111,7 +111,7 @@ Manual tests run a Playwright-controlled browser submission. The browser is rest
 
 Each manual test stores a `ContactFormCheck` and updates the monitor's status, response time, checked time, and error.
 
-Automatic contact-form monitoring is **not implemented**. The current scheduler does not select or test contact-form monitors.
+Automatic contact-form monitoring is implemented in Phase 3 (see section 22).
 
 ## 8. Scheduler architecture
 
@@ -396,3 +396,88 @@ New environment variables (all optional): `APP_URL`, `EMAIL_DELIVERY`, `EMAIL_OU
 - Set `APP_URL` to the production frontend origin if it differs from the first `CLIENT_URL`.
 - New registrations, resets and invitations send email through the existing SMTP account.
 - Local development with SMTP configured in `.env` will send real emails. Set `EMAIL_DELIVERY=outbox` locally to avoid that.
+
+
+## 22. Phase 3: Core product, contact-form automation and scale (2026-12-17)
+
+Branch: `phase-3-core-product` (from `phase-2-account-essentials`).
+
+### Contact-form testing (`services/contactFormBrowserService.js`)
+
+- Real public forms are now tested (previously only the local fixture on port 4179). Playwright opens the page, picks the most likely contact form (search and login forms are ignored), fills it with clearly labelled test data, submits it and looks for confirmation.
+- Detection, in order: the customer's own success text; Contact Form 7 status classes; Elementor, WPForms, Gravity Forms, Ninja Forms, HubSpot, Formidable and Fluent Forms messages; new "thank you / sent" wording; the submit request's HTTP status; a redirect after a successful POST; the form clearing itself.
+- Results: `working`, `failed` (with `errorCode`, e.g. `SUBMIT_HTTP_ERROR`, `CF7_FAILED`, `NO_SUBMISSION`, `NO_CONFIRMATION`, `VALIDATION_BLOCKED`, `FORM_NOT_FOUND`, `PAGE_HTTP_ERROR`) or `blocked` (`CAPTCHA_DETECTED`, `FILE_UPLOAD_REQUIRED`). Blocked results never count as failures.
+- Hidden honeypot fields are left empty. Customers can set custom test values per field and a custom success message.
+- Security: every page, redirect and sub-request must resolve to public IPs; downloads and service workers are off; each test has an isolated browser context and a 90 s hard limit. Loopback is reachable only under `NODE_ENV=test` (and port 4179 under `development`, as before).
+- Speed: one shared Chromium per process (`services/browserPool.js`), images/fonts/media are not downloaded, and the browser restarts every 200 tests.
+
+### Confirmed state and alerts (`services/contactFormRunService.js`)
+
+- A form is "not working" only after `FORM_FAILURE_CONFIRMATION_COUNT` (2) failures in a row. After a first failure the scheduler re-tests in `FORM_RETRY_MINUTES` (15) instead of waiting a full interval.
+- New alert types `form_failed` and `form_recovered` (with `contactFormMonitor`). Emails include the contact page.
+- Status transitions for forms **and websites** are conditional database updates, so two checks finishing together (two servers, or Test now during a scheduled run) can never send the same alert twice. The website check also no longer reads the previous history row (one query less per check).
+
+### Scheduler (`services/jobRunner.js`, `services/monitoringScheduler.js`)
+
+- Replaced the 5-minute cron loop that checked every website one after another. Each website/form now stores `nextCheckAt` and `checkLeaseUntil`; workers claim due items with one atomic update, keep up to `MONITOR_CONCURRENCY` (20) website checks and `FORM_CHECK_CONCURRENCY` (2) form tests in flight, and pull the next item as soon as a slot frees.
+- Safe to run on several processes/servers at once (leases); a crashed worker's items are picked up again after the lease (2 min websites, 5 min forms).
+- `SCHEDULER_ENABLED=false` makes `server.js` API-only; `npm run worker` (`worker.js`) runs only the scheduler.
+- Websites keep their 5-minute interval (`checkIntervalMinutes`). Turning monitoring on schedules the first check immediately. Existing websites (no `nextCheckAt`) are due straight away; no migration is needed.
+- Email retries run every minute.
+- Benchmark (in-memory MongoDB, laptop): 20,000 due websites scheduled at ~676 claims/s using the partial index `scheduler_due_websites`. The real limit is the checks themselves: one worker with 20 parallel checks handles roughly 5,000-10,000 websites at a 5-minute interval; add workers beyond that.
+
+### History retention (`config/retention.js`)
+
+- `HISTORY_RETENTION_DAYS` (min 31) adds TTL indexes on `MonitoringCheck.checkedAt` and `ContactFormCheck.testedAt`. Off by default. **Enabling it on an existing database deletes older rows immediately.** Recommended before launch: 90.
+
+### API
+
+| Method | Path | Access |
+|---|---|---|
+| POST | `/api/contact-form-monitors` | owner, admin (verified email) |
+| POST | `/api/contact-form-monitors/inspect` | owner, admin |
+| GET | `/api/contact-form-monitors/organization/:orgId?website=` | member |
+| GET | `/api/contact-form-monitors/:orgId/:monitorId` | member |
+| PATCH | `/api/contact-form-monitors/:orgId/:monitorId` | owner, admin |
+| DELETE | `/api/contact-form-monitors/:orgId/:monitorId` | owner, admin |
+| GET | `/api/contact-form-monitors/:orgId/:monitorId/history` | member |
+| POST | `/api/contact-form-monitors/:orgId/:monitorId/test` | owner, admin |
+| GET / PATCH | `/api/organizations/:orgId/notifications` | member (own preferences) |
+
+- Test now returns 202 and runs in the background (a browser test can exceed proxy timeouts); `manualTestStartedAt` is set while it runs and only one manual test per form runs at a time. `?wait=true` waits for the result.
+- Inspect and Test now are limited to 30 per user per 15 minutes; when the browser queue is full the API answers 503 `BUSY`.
+- Creating, editing, deleting and testing forms now require owner or admin (previously any member). Members can view.
+- Max 20 forms per website (`MAX_FORMS_PER_WEBSITE`). `www.` is ignored when matching the form page to the website.
+- Alert filters accept the new types and the `skipped` delivery status.
+
+### Notification preferences
+
+- `Membership.notifications` (`websiteDown`, `websiteRecovered`, `sslExpiring`, `formFailed`, `formRecovered`), missing = on. Alert emails go only to members who want that type; when every member opted out the alert is stored with status `skipped`.
+
+### Other backend changes
+
+- `config/loadEnv.js` is the first import of `server.js`/`worker.js`, so `.env` is loaded before other modules read it. Previously `FAILURE_CONFIRMATION_COUNT` was read before `.env` was loaded and always used its default (2).
+- Graceful shutdown also closes the shared browser.
+- New index: `Membership {organization, status}`.
+
+### Frontend
+
+- Website details: new **Contact forms** panel (add with "Find forms", Test now with live progress, automatic switch, interval, history, edit, delete; view-only for members).
+- New **Form Monitoring** page (`/forms`, sidebar item enabled): all forms in the workspace, failing first.
+- Settings: new **Notifications** tab.
+- Alerts page, notification bell and dashboard show the new alert types.
+
+### Tests
+
+- Backend: 136 passing (96 existing + 40 new): `tests/integration/formBrowser.test.js` (14 browser scenarios against `tests/helpers/formFixtures.js`), `tests/integration/contactFormFlows.test.js` (18: API, permissions, alerts, preferences, scheduler leases, website alert de-duplication), `tests/unit/phase3Units.test.js` (8).
+- Each test file now uses its own uniquely named in-memory database (one full run of four showed cross-file failures before this change).
+- Browser QA against the isolated stack (in-memory MongoDB, ports 5055/5199): 19/19. Screenshots: `E:/LeadLeak-design-review/phase-3-contact-forms-r7`.
+
+### Deployment notes (not yet deployed)
+
+- The VPS needs Chromium for Playwright: `npx playwright install --with-deps chromium` in `backend/`. Each parallel form test uses ~150 MB RAM; keep `FORM_CHECK_CONCURRENCY=1` on a 1 GB server.
+- Set `NODE_ENV=production` on the VPS (never `test`).
+- Choose `HISTORY_RETENTION_DAYS` before launch (see warning above).
+- Mongoose builds the new indexes on startup (`autoIndex`); on a large database build them first during a quiet period.
+- Each form test sends one real message to the customer's inbox. The UI explains this; once a day is the default.
+- Limitation: forms inside iframes (e.g. some embedded third-party widgets) are not tested yet.
