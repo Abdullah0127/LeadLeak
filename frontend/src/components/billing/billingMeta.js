@@ -37,6 +37,8 @@ export const describeAccess = (access, subscription, plans = []) => {
       return { tone: "warning", label: "Renewal due", title: `${planName} plan` };
     case "past_due":
       return { tone: "danger", label: "Payment failed", title: `${planName} plan` };
+    case "suspended":
+      return { tone: "danger", label: "Suspended", title: "Workspace suspended" };
     default:
       return {
         tone: "danger",

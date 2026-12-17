@@ -31,16 +31,21 @@ const Analytics = lazy(() => import("../pages/Analytics"));
 const Alerts = lazy(() => import("../pages/Alerts"));
 const FormMonitoring = lazy(() => import("../pages/FormMonitoring"));
 const Billing = lazy(() => import("../pages/Billing"));
-const AdminPayments = lazy(() => import("../pages/AdminPayments"));
 const Settings = lazy(() => import("../pages/Settings"));
 const WorkspaceSettings = lazy(() => import("../pages/WorkspaceSettings"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 
-// The admin area is a placeholder until Phase 5. In production builds
-// /admin shows the 404 page; development builds keep the placeholder.
-const AdminLogin = import.meta.env.DEV
-  ? lazy(() => import("../pages/AdminLogin"))
-  : NotFound;
+// LeadLeak platform admin panel (Phase 5). Loaded only when opened; the
+// shell shows the 404 page to anyone who is not a platform admin.
+const AdminShell = lazy(() => import("../components/admin/AdminShell"));
+const AdminOverview = lazy(() => import("../pages/admin/AdminOverview"));
+const AdminUsers = lazy(() => import("../pages/admin/AdminUsers"));
+const AdminUserDetail = lazy(() => import("../pages/admin/AdminUserDetail"));
+const AdminWorkspaces = lazy(() => import("../pages/admin/AdminWorkspaces"));
+const AdminWorkspaceDetail = lazy(() => import("../pages/admin/AdminWorkspaceDetail"));
+const AdminPayments = lazy(() => import("../pages/admin/AdminPayments"));
+const AdminMonitoring = lazy(() => import("../pages/admin/AdminMonitoring"));
+const AdminAudit = lazy(() => import("../pages/admin/AdminAudit"));
 
 // TEMPORARY DESIGN REVIEW PAGE (development builds only).
 // `import.meta.env.DEV` is false in production builds, so this route and
@@ -78,15 +83,26 @@ function AppRoutes() {
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/forms" element={<FormMonitoring />} />
             <Route path="/billing" element={<Billing />} />
-            <Route path="/admin/payments" element={<AdminPayments />} />
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/workspace" element={<WorkspaceSettings />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
         </Route>
 
-        {/* ADMIN (placeholder until Phase 5; 404 in production) */}
-        <Route path="/admin" element={<AdminLogin />} />
+        {/* LEADLEAK ADMIN PANEL (platform admins only) */}
+        <Route element={<ProtectedRoute />}>
+          <Route path="/admin" element={<AdminShell />}>
+            <Route index element={<AdminOverview />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="users/:userId" element={<AdminUserDetail />} />
+            <Route path="workspaces" element={<AdminWorkspaces />} />
+            <Route path="workspaces/:organizationId" element={<AdminWorkspaceDetail />} />
+            <Route path="payments" element={<AdminPayments />} />
+            <Route path="monitoring" element={<AdminMonitoring />} />
+            <Route path="audit" element={<AdminAudit />} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Route>
 
         {/* TEMPORARY STYLE TILE (development only, remove after design sign-off) */}
         {StyleTile && <Route path="/style-tile" element={<StyleTile />} />}

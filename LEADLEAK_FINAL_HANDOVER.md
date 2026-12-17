@@ -310,7 +310,7 @@ Branch: `phase-1-production-foundation` (from `backup/leadleak-2026-11-26`).
 - Pages load on demand (React.lazy). The main bundle dropped from 588 KB to 413 KB and the build size warning is gone. The homepage stays in the main bundle.
 - A styled 404 page (`pages/NotFound.jsx`).
 - A crash recovery screen (`components/common/ErrorBoundary.jsx`), app-wide and inside the app shell (the sidebar stays usable). A page file that fails to load after a new deployment shows "A new version is available, reload".
-- `/admin` shows the 404 page in production builds until the admin panel is built (Phase 5).
+- `/admin` shows the 404 page in production builds until the admin panel is built (Phase 5; now built, see section 24).
 - The unused `pages/legacy/WebsitesLegacy.jsx` was removed (it remains in git history).
 
 ### Tests
@@ -553,6 +553,64 @@ Hourly from the scheduler: trial ending (3 days, ended) and manual renewal (7 da
 ### Before going live
 
 1. Stripe dashboard: create the product with three monthly USD prices, put their IDs in `STRIPE_PRICE_*`; add the webhook endpoint `https://<api-domain>/api/billing/stripe/webhook` with the five events above; enable the Customer Portal (plan switching between the three prices, cancellation). Test end to end with test keys first, then switch to live keys.
-2. Fill in the bank and EasyPaisa details and `PLATFORM_ADMIN_EMAILS`. Staff need their own workspace to open the app shell.
+2. Fill in the bank and EasyPaisa details and `PLATFORM_ADMIN_EMAILS`. (Since Phase 5 staff work in `/admin` and need no workspace.)
 3. Stripe availability depends on where the business is registered; Stripe does not onboard Pakistan-registered businesses directly.
 4. EasyPaisa is manual (transaction ID). Automatic EasyPaisa needs a merchant account and its API; it can be added later.
+
+
+## 24. Phase 5: Platform admin panel (2026-12-18)
+
+Branch: `phase-5-admin-ops` (from `phase-4-billing`).
+
+LeadLeak staff (emails in `PLATFORM_ADMIN_EMAILS`, address confirmed) get a separate admin panel at `/admin` with its own layout. They land there after login and can open the normal app with "Back to app". Everyone else gets the normal 404 page in the browser and a 404 from every `/api/admin` route, so the panel is not advertised. Customers register, sign in and work exactly as before.
+
+### What the admin can do
+
+- **Overview:** users (today, this week, suspended, unconfirmed), active/suspended workspaces, paying workspaces by plan, trials, revenue this month vs last month (PKR, plus USD by card), estimated monthly revenue, 30-day sign-up chart, websites down, failing forms, newest users, recent admin actions, and a callout when payments wait for review.
+- **Users:** search (name, email, ID), filter (active, unconfirmed, suspended, deleted), 25 per page. User page: workspaces with role and plan, payments, admin history. Actions: **suspend** (reason required; signed out at once and login blocked with a clear message), **lift suspension**, **confirm email**, **send password reset link**. Admins cannot suspend themselves or another platform admin.
+- **Workspaces:** search, filter by status and by plan state (on trial, paying, no active plan). Workspace page: owner, members, websites and forms with status, plan, payments, admin history. Actions: **suspend** (monitoring and alerts stop, nothing new can be added, members still sign in and see a banner; the plan is kept), **lift suspension**, **extend trial** (3–30 days), **give plan** (Starter/Pro/Agency for 7 days–12 months, reason required). Card (Stripe) subscriptions are left to the Stripe dashboard.
+- **Payments:** review queue for bank transfer / EasyPaisa (oldest first) plus every payment; filters by status and method; search by transaction ID; approve/reject with a note to the customer. The sidebar shows how many are waiting.
+- **Monitoring:** whether checks are on time (items more than 10 minutes overdue mean the worker is stopped or overloaded), checks in the last hour, websites down and forms failing now (with their workspace), failed alert emails, and the API server's database, uptime, memory and configured integrations.
+- **Audit log:** every admin action with who, when, what, details and reason. Entries cannot be edited or deleted. User and workspace pages show their own history.
+
+### Backend
+
+- `routes/adminRoutes.js` (`/api/admin`, `protect` + `requirePlatformAdmin`, 900 requests per admin per 15 min), `controllers/adminController.js`, `services/adminService.js`, `utils/adminValidation.js`, `models/AdminAuditLog.js`.
+- `User`: `suspendedAt`, `suspendedReason`, `suspendedBy`, `lastLoginAt` (set on login). A suspended user also has `isActive=false`, so every existing check blocks them; `protect` and login answer with `code: "ACCOUNT_SUSPENDED"`.
+- `Organization`: `suspendedAt`, `suspendedReason`, `suspendedBy`. A suspended workspace is skipped by the scheduler and contact-form runs; `getAccess` reports `state: "suspended"`, so adding websites/forms and turning monitoring on are refused with a clear message. Caches are cleared in the process that made the change; other processes notice within a minute.
+- New indexes: `users.createdAt`, `organizations.createdAt` and `owner`, partial indexes for down websites and failing forms, audit log indexes. Lists are paginated and per-row details are loaded only for the visible page. Hourly check counts use the `_id` index, so they stay cheap on large collections. Searching names/emails scans the users collection, which stays fast up to around a million accounts; beyond that, add a search index.
+- `/api/billing/admin/payments/:id/approve|reject` still work and now go through the admin service, so they are audited too.
+- Login now includes `isPlatformAdmin` in its user object.
+
+| Method | Path |
+|---|---|
+| GET | `/api/admin/overview` |
+| GET | `/api/admin/users?q=&status=&page=&limit=` |
+| GET | `/api/admin/users/:id` |
+| POST | `/api/admin/users/:id/suspend` `{ reason }` · `/unsuspend` · `/verify-email` · `/password-reset` |
+| GET | `/api/admin/workspaces?q=&status=&billing=&page=` |
+| GET | `/api/admin/workspaces/:id` |
+| POST | `/api/admin/workspaces/:id/suspend` `{ reason }` · `/unsuspend` · `/extend-trial` `{ days }` · `/grant-plan` `{ plan, months or days, reason }` |
+| GET | `/api/admin/payments?status=&method=&q=&page=` |
+| POST | `/api/admin/payments/:id/approve` · `/reject` `{ note }` |
+| GET | `/api/admin/monitoring` |
+| GET | `/api/admin/audit?action=&targetId=&page=` |
+
+### Frontend
+
+- `components/admin/`: `AdminShell` (layout, admin check, pending-payment badge), `ActionDialog` (one dialog for every action: reason, errors, toast), `AuditList`, `adminUi.jsx` (search, filter chips, pagination, tables, status pills), `adminMeta.js` (data hook, URL filters, labels), `admin.css`.
+- `pages/admin/`: Overview, Users, UserDetail, Workspaces, WorkspaceDetail, Payments, Monitoring, Audit. Filters are kept in the URL. All pages are loaded on demand.
+- The customer sidebar shows "Admin panel" to platform admins only (replaces "Payment review"). The old `/admin/payments` page and the `AdminLogin` placeholder were removed.
+- A suspended user who is signed out is told why on the login page; members of a suspended workspace see a banner and the Billing page shows "Suspended".
+
+### Tests
+
+- Backend: 159 passing (148 + 11 in `tests/integration/adminFlows.test.js`: access rules, overview figures, user search/filters/pagination, suspend/unsuspend with login blocked, self/admin protection, confirm email, reset email, workspace filters, workspace suspension effects on scheduler/billing/website creation, trial extension and plan grants, Stripe guard, payment review and audit entries, monitoring health).
+- Browser QA on the isolated stack: 19/20 checks pass. The one flagged item is the expected 403 that the browser logs when a suspended account tries to sign in. Screenshots: `E:/LeadLeak-design-review/phase-5-admin-final`.
+
+### Not included
+
+- "Sign in as a user" (impersonation). This was left out on purpose; it can be added later with an audit entry.
+- Editing user profiles or deleting accounts/workspaces from the panel. Users still do this themselves.
+- Showing every worker process's health. The Monitoring page reports what the database shows (overdue items), which covers stopped workers.
+

@@ -24,6 +24,9 @@ const messageFor = ({ access, subscription }) => {
   }
   if (access.state === "grace") return `Your plan ended on ${formatDate(access.endsAt)}. Renew now to avoid monitoring being paused.`;
   if (access.state === "past_due") return "Your last card payment failed. Update your card to keep monitoring.";
+  if (access.reason === "suspended") {
+    return "This workspace has been suspended by LeadLeak and its monitoring is paused. Please contact support.";
+  }
   if (!access.active) {
     return access.reason === "trial_ended"
       ? "Your free trial has ended and monitoring is paused. Choose a plan to turn it back on."

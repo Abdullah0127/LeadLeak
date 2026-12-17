@@ -45,7 +45,7 @@ function NavItem({ item, mode, activePath, onNavigate, badge }) {
   const link = (
     <NavLink
       to={item.path}
-      end
+      end={item.end !== false}
       onClick={onNavigate}
       aria-label={isRail ? item.label : undefined}
       className={({ isActive }) => {

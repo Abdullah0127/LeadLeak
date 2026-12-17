@@ -6,10 +6,9 @@ import validateRequest from "../middleware/validateRequest.js";
 import { requirePlatformAdmin } from "../middleware/platformAdmin.js";
 import { getBillingActionLimit, limiterOptions } from "../config/rateLimits.js";
 import { checkoutSchema, manualPaymentSchema, reviewSchema } from "../utils/billingValidation.js";
+import { paymentApprove, paymentReject } from "../controllers/adminController.js";
 import {
-  adminApprovePayment,
   adminListPayments,
-  adminRejectPayment,
   createManualPayment,
   getBilling,
   openPortal,
@@ -36,9 +35,11 @@ router.post("/stripe/webhook", express.raw({ type: "application/json", limit: "1
 router.use(express.json({ limit: "100kb" }));
 
 // LeadLeak staff: review bank transfer / EasyPaisa payments.
+// Kept for compatibility; the admin panel uses /api/admin/payments. Reviews
+// go through the admin service either way, so they are always audited.
 router.get("/admin/payments", protect, requirePlatformAdmin, adminListPayments);
-router.post("/admin/payments/:paymentId/approve", protect, requirePlatformAdmin, validateRequest(reviewSchema), adminApprovePayment);
-router.post("/admin/payments/:paymentId/reject", protect, requirePlatformAdmin, validateRequest(reviewSchema), adminRejectPayment);
+router.post("/admin/payments/:paymentId/approve", protect, requirePlatformAdmin, validateRequest(reviewSchema), paymentApprove);
+router.post("/admin/payments/:paymentId/reject", protect, requirePlatformAdmin, validateRequest(reviewSchema), paymentReject);
 
 // Workspace billing.
 router.get("/:organizationId", protect, getBilling);

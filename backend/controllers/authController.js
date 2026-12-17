@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import { isPlatformAdmin } from "../middleware/platformAdmin.js";
 import generateToken from "../utils/generateToken.js";
 import { issueAuthToken } from "../services/authTokenService.js";
 import { sendVerificationEmail } from "../services/accountEmailService.js";
@@ -114,6 +115,14 @@ export const loginUser = async (req, res) => {
 
     // Check account status
     if (!user.isActive) {
+      if (user.suspendedAt && !user.deletedAt) {
+        return res.status(403).json({
+          success: false,
+          code: "ACCOUNT_SUSPENDED",
+          message: "Your account has been suspended. Please contact LeadLeak support.",
+        });
+      }
+
       return res.status(403).json({
         success: false,
         message: "Your account is inactive.",
@@ -123,11 +132,14 @@ export const loginUser = async (req, res) => {
     // Generate authentication token
     const token = generateToken(user._id);
 
+    // Shown in the admin panel. Not awaited in a way that can fail login.
+    await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } }).catch(() => {});
+
     return res.status(200).json({
       success: true,
       message: "Login successful!",
       token,
-      user: user.toPublicJSON(),
+      user: { ...user.toPublicJSON(), isPlatformAdmin: isPlatformAdmin(user) },
     });
   } catch (error) {
     console.error("Login Error:", error.message);

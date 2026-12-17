@@ -27,6 +27,14 @@ const protect = async (req, res, next) => {
     // Find user from token
     const user = await User.findById(decoded.id);
 
+    if (user && !user.isActive && user.suspendedAt && !user.deletedAt) {
+      return res.status(401).json({
+        success: false,
+        code: "ACCOUNT_SUSPENDED",
+        message: "Your account has been suspended. Please contact LeadLeak support.",
+      });
+    }
+
     if (!user || !user.isActive) {
       return res.status(401).json({
         success: false,

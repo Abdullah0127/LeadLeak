@@ -1,4 +1,5 @@
 import Subscription from "../models/Subscription.js";
+import Organization from "../models/Organization.js";
 import Website from "../models/Website.js";
 import ContactFormMonitor from "../models/ContactFormMonitor.js";
 import { GRACE_DAYS, PLANS, TRIAL_DAYS } from "../config/plans.js";
@@ -111,8 +112,28 @@ export const computeAccess = (subscription, now = new Date()) => {
   return deny(subscription.status === "canceled" ? "canceled" : "expired", periodEnd);
 };
 
-export const getAccess = async (organizationId) =>
-  computeAccess(await getOrCreateSubscription(organizationId));
+// A workspace suspended by a LeadLeak admin has no access, whatever its
+// plan says. The plan itself is left untouched, so lifting the suspension
+// restores exactly what the workspace had.
+export const applySuspension = (access, organization) => {
+  if (!organization?.suspendedAt) return access;
+  return {
+    active: false,
+    plan: null,
+    state: "suspended",
+    reason: "suspended",
+    endsAt: access.endsAt,
+    limits: null,
+  };
+};
+
+export const getAccess = async (organizationId) => {
+  const [subscription, organization] = await Promise.all([
+    getOrCreateSubscription(organizationId),
+    Organization.findById(organizationId).select("suspendedAt").lean(),
+  ]);
+  return applySuspension(computeAccess(subscription), organization);
+};
 
 // ==========================================
 // USAGE AND LIMITS
@@ -128,7 +149,9 @@ export const getUsage = async (organizationId) => {
 
 const inactiveError = (access) =>
   new BillingError(
-    access.reason === "trial_ended"
+    access.reason === "suspended"
+      ? "This workspace has been suspended by LeadLeak. Please contact support."
+      : access.reason === "trial_ended"
       ? "Your free trial has ended. Choose a plan on the Billing page to keep monitoring."
       : "This workspace has no active plan. Renew it on the Billing page to keep monitoring.",
     { code: "SUBSCRIPTION_INACTIVE" },

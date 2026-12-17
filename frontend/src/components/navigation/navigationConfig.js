@@ -26,7 +26,7 @@ export const NAV_ITEMS = [
   { id: "billing", label: "Billing", path: "/billing", icon: CreditCard },
   { id: "settings", label: "Settings", path: "/settings", icon: Settings },
   // LeadLeak staff only (PLATFORM_ADMIN_EMAILS).
-  { id: "admin-payments", label: "Payment review", path: "/admin/payments", icon: ShieldCheck, platformAdmin: true },
+  { id: "admin", label: "Admin panel", path: "/admin", icon: ShieldCheck, platformAdmin: true },
 ];
 
 // Topbar titles for each route.
@@ -70,11 +70,6 @@ export const ROUTE_META = [
     match: (path) => path === "/billing",
     title: "Billing",
     description: "Your plan, payments and invoices.",
-  },
-  {
-    match: (path) => path === "/admin/payments",
-    title: "Payment review",
-    description: "Confirm bank transfer and EasyPaisa payments.",
   },
   {
     match: (path) => path === "/settings",

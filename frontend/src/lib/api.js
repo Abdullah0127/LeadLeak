@@ -18,6 +18,24 @@ export const STORAGE_KEYS = {
 };
 
 export const UNAUTHORIZED_EVENT = "leadleak:unauthorized";
+export const SIGNED_OUT_REASON_KEY = "leadleak:signed-out-reason";
+
+// Why the last session ended, if the server said (shown on the login page).
+export const readSignedOutReason = () => {
+  try {
+    return sessionStorage.getItem(SIGNED_OUT_REASON_KEY) || "";
+  } catch {
+    return "";
+  }
+};
+
+export const clearSignedOutReason = () => {
+  try {
+    sessionStorage.removeItem(SIGNED_OUT_REASON_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+};
 
 export class ApiError extends Error {
   constructor(message, { status = 0, data = null } = {}) {
@@ -84,6 +102,14 @@ export const apiRequest = async (
   // while the password was changed and a new token stored) must not sign
   // the user out of their fresh session.
   if (response.status === 401 && auth && token && token === getToken()) {
+    // Tell the login page why the session ended (e.g. account suspended).
+    if (data?.code === "ACCOUNT_SUSPENDED") {
+      try {
+        sessionStorage.setItem(SIGNED_OUT_REASON_KEY, data.message);
+      } catch {
+        // Storage unavailable: the login page simply shows no reason.
+      }
+    }
     clearSession();
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   }

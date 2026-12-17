@@ -68,11 +68,40 @@ const userSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    // Platform admin suspension (Phase 5). A suspended account also has
+    // isActive=false, so every existing sign-in check blocks it.
+    suspendedAt: {
+      type: Date,
+      default: null,
+    },
+
+    suspendedReason: {
+      type: String,
+      trim: true,
+      maxlength: 500,
+      default: null,
+    },
+
+    suspendedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+    },
+
+    // Last successful sign-in (shown in the admin panel).
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
   },
 );
+
+// Admin lists sort and count users by sign-up date.
+userSchema.index({ createdAt: -1 });
 
 // HASH PASSWORD BEFORE SAVING
 userSchema.pre("save", async function () {

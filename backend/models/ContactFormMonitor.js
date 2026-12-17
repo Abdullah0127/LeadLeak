@@ -161,6 +161,12 @@ contactFormMonitorSchema.index(
   },
 );
 
+// Admin monitoring page: forms currently confirmed failing.
+contactFormMonitorSchema.index(
+  { confirmedStatus: 1, lastCheckedAt: -1 },
+  { name: "admin_failing_forms", partialFilterExpression: { confirmedStatus: "failed" } },
+);
+
 // ==========================================
 // MODEL
 // ==========================================

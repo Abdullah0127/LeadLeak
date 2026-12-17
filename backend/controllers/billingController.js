@@ -1,20 +1,20 @@
 import mongoose from "mongoose";
 
 import Membership from "../models/Membership.js";
+import Organization from "../models/Organization.js";
 import Payment from "../models/Payment.js";
 import { GRACE_DAYS, MANUAL_MONTH_OPTIONS, TRIAL_DAYS, publicPlans } from "../config/plans.js";
 import {
   BillingError,
+  applySuspension,
   computeAccess,
   getOrCreateSubscription,
   getUsage,
   toPublicSubscription,
 } from "../services/billingService.js";
 import {
-  approveManualPayment,
   getManualPaymentMethods,
   listPaymentsForReview,
-  rejectManualPayment,
   submitManualPayment,
 } from "../services/manualPaymentService.js";
 import {
@@ -93,17 +93,18 @@ export const getBilling = async (req, res) => {
     if (!membership) return;
 
     const { organizationId } = req.params;
-    const [subscription, usage, payments] = await Promise.all([
+    const [subscription, usage, payments, organization] = await Promise.all([
       getOrCreateSubscription(organizationId),
       getUsage(organizationId),
       Payment.find({ organization: organizationId }).sort({ createdAt: -1 }).limit(50).lean(),
+      Organization.findById(organizationId).select("suspendedAt").lean(),
     ]);
 
     return res.status(200).json({
       success: true,
       canManage: MANAGER_ROLES.includes(membership.role),
       subscription: toPublicSubscription(subscription),
-      access: computeAccess(subscription),
+      access: applySuspension(computeAccess(subscription), organization),
       usage,
       plans: publicPlans(),
       paymentOptions: {
@@ -206,23 +207,5 @@ export const adminListPayments = async (req, res) => {
     return res.status(200).json({ success: true, ...result });
   } catch (error) {
     return handleError(res, error, "Admin List Payments Error");
-  }
-};
-
-export const adminApprovePayment = async (req, res) => {
-  try {
-    const payment = await approveManualPayment(req.params.paymentId, req.user, req.body.note);
-    return res.status(200).json({ success: true, message: "Payment approved and plan activated.", payment });
-  } catch (error) {
-    return handleError(res, error, "Admin Approve Payment Error");
-  }
-};
-
-export const adminRejectPayment = async (req, res) => {
-  try {
-    const payment = await rejectManualPayment(req.params.paymentId, req.user, req.body.note);
-    return res.status(200).json({ success: true, message: "Payment rejected.", payment });
-  } catch (error) {
-    return handleError(res, error, "Admin Reject Payment Error");
   }
 };

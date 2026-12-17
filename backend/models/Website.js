@@ -176,6 +176,12 @@ websiteSchema.index(
   },
 );
 
+// Admin monitoring page: websites currently confirmed down.
+websiteSchema.index(
+  { confirmedStatus: 1, lastCheckedAt: -1 },
+  { name: "admin_down_websites", partialFilterExpression: { confirmedStatus: "down" } },
+);
+
 const Website = mongoose.model("Website", websiteSchema);
 
 export default Website;

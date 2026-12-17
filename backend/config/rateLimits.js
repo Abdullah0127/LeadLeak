@@ -43,6 +43,11 @@ export const getFormTestLimit = () => testOverride() ?? FORM_TEST_LIMIT;
 export const BILLING_ACTION_LIMIT = 20;
 export const getBillingActionLimit = () => testOverride() ?? BILLING_ACTION_LIMIT;
 
+// Platform admin panel: per admin, 15 min. Generous (the panel loads
+// several lists per page) but stops a leaked admin token from scraping.
+export const ADMIN_REQUEST_LIMIT = 900;
+export const getAdminRequestLimit = () => testOverride() ?? ADMIN_REQUEST_LIMIT;
+
 // Shared express-rate-limit options with LeadLeak's JSON error body.
 export const limiterOptions = (limit, windowMs = 15 * 60 * 1000) => ({
   windowMs,

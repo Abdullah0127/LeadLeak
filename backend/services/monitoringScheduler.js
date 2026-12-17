@@ -214,14 +214,22 @@ export const isOrganizationActive = async (organizationId) => {
     return cached.active;
   }
 
+  // Suspended workspaces (Phase 5 admin action) are skipped too.
   const active = Boolean(
-    await Organization.exists({ _id: organizationId, isActive: true }),
+    await Organization.exists({ _id: organizationId, isActive: true, suspendedAt: null }),
   );
 
   if (organizationCache.size > 10000) organizationCache.clear();
   organizationCache.set(key, { active, expiresAt: Date.now() + ORGANIZATION_CACHE_MS });
 
   return active;
+};
+
+// Forget a workspace's cached state after an admin suspends or restores it
+// (other processes pick the change up within a minute).
+export const clearOrganizationActiveCache = (organizationId) => {
+  if (organizationId) organizationCache.delete(String(organizationId));
+  else organizationCache.clear();
 };
 
 // ==========================================
@@ -247,6 +255,7 @@ export const getWebsitesToMonitor = async () => {
       await Organization.distinct("_id", {
         _id: { $in: organizationIds },
         isActive: true,
+        suspendedAt: null,
       })
     ).map(String),
   );

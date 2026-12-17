@@ -41,7 +41,7 @@ import "./app-shell.css";
 // Routes whose page has been redesigned and should render directly on the
 // glass canvas. Every other page is wrapped in a light "legacy" surface so
 // its old styling stays readable until its phase replaces it.
-const REDESIGNED_ROUTES = new Set(["/dashboard", "/websites", "/settings", "/workspace", "/forms", "/billing", "/admin/payments"]);
+const REDESIGNED_ROUTES = new Set(["/dashboard", "/websites", "/settings", "/workspace", "/forms", "/billing"]);
 const isRedesignedRoute = (path) => REDESIGNED_ROUTES.has(path) || /^\/websites\/[^/]+$/.test(path);
 
 function ShellLoading() {

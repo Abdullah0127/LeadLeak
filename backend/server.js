@@ -38,6 +38,7 @@ import analyticsRoutes from "./routes/analyticsRoutes.js";
 import memberRoutes from "./routes/memberRoutes.js";
 import invitationRoutes from "./routes/invitationRoutes.js";
 import billingRoutes from "./routes/billingRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
 
 // ==========================================
 // SERVICES
@@ -222,6 +223,9 @@ app.use("/api/contact-form-monitors", contactFormMonitorRoutes);
 
 // Website analytics
 app.use("/api/analytics", analyticsRoutes);
+
+// LeadLeak platform admin panel (staff only; 404 for everyone else)
+app.use("/api/admin", adminRoutes);
 
 // ==========================================
 // HEALTH CHECK

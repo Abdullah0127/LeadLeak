@@ -144,7 +144,7 @@ const loadTestableWebsite = async (monitor) => {
 
   if (!website) return null;
 
-  const organization = await Organization.findOne({ _id: monitor.organization, isActive: true })
+  const organization = await Organization.findOne({ _id: monitor.organization, isActive: true, suspendedAt: null })
     .select("_id")
     .lean();
 
