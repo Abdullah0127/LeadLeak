@@ -3,6 +3,11 @@ import crypto from "node:crypto";
 
 import Website from "../models/Website.js";
 import Membership from "../models/Membership.js";
+import {
+  BillingError,
+  assertCanAddWebsite,
+  assertWebsiteCovered,
+} from "../services/billingService.js";
 import Organization from "../models/Organization.js";
 import ContactFormMonitor from "../models/ContactFormMonitor.js";
 import { validatePublicWebsite } from "../utils/websiteSecurity.js";
@@ -44,6 +49,20 @@ export const createWebsite = async (req, res) => {
         success: false,
         message: "Workspace not found or inactive.",
       });
+    }
+
+    // Plan limit (402 PLAN_LIMIT / SUBSCRIPTION_INACTIVE).
+    try {
+      await assertCanAddWebsite(organizationId);
+    } catch (billingError) {
+      if (billingError instanceof BillingError) {
+        return res.status(billingError.status).json({
+          success: false,
+          code: billingError.code,
+          message: billingError.message,
+        });
+      }
+      throw billingError;
     }
 
     try {
@@ -358,6 +377,21 @@ export const toggleWebsiteMonitoring = async (req, res) => {
         success: false,
         message: "Please verify website ownership before enabling monitoring.",
       });
+    }
+
+    if (enabled) {
+      try {
+        await assertWebsiteCovered(website);
+      } catch (billingError) {
+        if (billingError instanceof BillingError) {
+          return res.status(billingError.status).json({
+            success: false,
+            code: billingError.code,
+            message: billingError.message,
+          });
+        }
+        throw billingError;
+      }
     }
 
     // Turning monitoring on schedules the first automatic check right away.

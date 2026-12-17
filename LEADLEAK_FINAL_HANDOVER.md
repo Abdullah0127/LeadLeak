@@ -481,3 +481,78 @@ Branch: `phase-3-core-product` (from `phase-2-account-essentials`).
 - Mongoose builds the new indexes on startup (`autoIndex`); on a large database build them first during a quiet period.
 - Each form test sends one real message to the customer's inbox. The UI explains this; once a day is the default.
 - Limitation: forms inside iframes (e.g. some embedded third-party widgets) are not tested yet.
+
+
+## 23. Phase 4: Billing (2026-12-17)
+
+Branch: `phase-4-billing` (from `phase-3-core-product`).
+
+### Plans (`config/plans.js`)
+
+| Plan | Card (Stripe) | Bank / EasyPaisa | Websites | Contact forms |
+|---|---|---|---|---|
+| Starter | $5 / month | Rs 1,500 / month | 1 | no |
+| Pro | $15 / month | Rs 4,500 / month | 5 | yes |
+| Agency | $39 / month | Rs 11,000 / month | 20 | yes |
+
+- PKR prices can be changed with `PRICE_PKR_*`; USD prices live in Stripe (`STRIPE_PRICE_*` hold the Price IDs).
+- Every workspace gets a **14-day Pro trial**. The subscription record is created the first time a workspace's billing is read, so existing workspaces also get a fresh trial at launch; no migration.
+- After a paid period ends there is a **3-day grace period**, then monitoring pauses. Nothing is deleted.
+
+### Enforcement (`services/billingService.js`)
+
+- Adding a website: blocked over the plan's limit (402 `PLAN_LIMIT`) or without an active plan (402 `SUBSCRIPTION_INACTIVE`). Checked before any URL lookup.
+- Turning monitoring on, Check now, adding/enabling/testing contact forms: the website must be covered by the plan (the oldest N websites); forms need Pro or Agency.
+- Scheduler: websites and forms that are not covered are skipped (re-checked every 15/60 minutes). Entitlements are cached per workspace for 60 s, so this adds almost no database load. After a downgrade the newest extra websites stop being checked; nothing is deleted.
+
+### Bank transfer and EasyPaisa (`services/manualPaymentService.js`)
+
+- Methods appear only when their account details are configured (`BANK_*`, `EASYPAISA_*`).
+- The customer chooses plan and 1/3/6/12 months; the amount is calculated on the server. They submit the transaction ID (unique per method unless rejected; max 3 pending per workspace). Staff are emailed.
+- LeadLeak staff (`PLATFORM_ADMIN_EMAILS`, verified address) review at `/admin/payments` (sidebar "Payment review"). The approval claim is atomic, so a payment can only be approved once.
+- Approval: the paid months start after any remaining trial and after the current period when renewing the same plan; a different plan applies immediately. The customer is emailed (approved / not confirmed, with the staff note).
+- Not possible while an active card subscription exists (409 `STRIPE_ACTIVE`).
+
+### Stripe (`services/stripeService.js`, Stripe SDK 23.2.0, API 2026-11-18)
+
+- `POST /api/billing/:orgId/stripe/checkout` creates (once) a Stripe customer and a subscription Checkout session; `POST .../stripe/portal` opens the Customer Portal (change card or plan, cancel).
+- Webhook: `POST /api/billing/stripe/webhook`, mounted **before** the JSON parser (raw body), signature-verified with `STRIPE_WEBHOOK_SECRET`. Events are stored (`StripeEvent`, 30-day TTL) so each is processed once; a failed event is un-stored and returns 500 so Stripe retries.
+- Handled: `checkout.session.completed`, `customer.subscription.created|updated|deleted`, `invoice.paid`, `invoice.payment_failed`. The subscription is re-read from Stripe on every event (safe against out-of-order delivery). Period end is read from the subscription item (new API) with a fallback to the old field.
+- Card failure: status `past_due`, access continues through the grace period, owners/admins are emailed.
+
+### Reminders (`services/billingReminderService.js`)
+
+Hourly from the scheduler: trial ending (3 days, ended) and manual renewal (7 days, 3 days, expired). Each reminder is recorded on the subscription before sending, so it goes out once even with several workers.
+
+### API
+
+| Method | Path | Access |
+|---|---|---|
+| GET | `/api/billing/:orgId` | member |
+| POST | `/api/billing/:orgId/stripe/checkout` | owner, admin |
+| POST | `/api/billing/:orgId/stripe/portal` | owner, admin |
+| POST | `/api/billing/:orgId/manual-payments` | owner, admin |
+| POST | `/api/billing/stripe/webhook` | Stripe (signature) |
+| GET | `/api/billing/admin/payments?status=` | LeadLeak staff (404 for others) |
+| POST | `/api/billing/admin/payments/:id/approve` / `reject` | LeadLeak staff |
+
+`GET /api/users/me` now includes `isPlatformAdmin`.
+
+### Frontend
+
+- `/billing`: current plan, trial/renewal status, website usage, plan cards (USD and PKR), Pay by card / Bank transfer / EasyPaisa, payment modal with account details and copy buttons, payment history with Stripe invoice links. Members see it read-only.
+- `/admin/payments`: staff review queue (waiting / approved / rejected) with approve/reject and a note.
+- A banner in the app shell when the trial ends within 3 days, a renewal is overdue, a card failed, or monitoring is paused.
+- Homepage FAQ updated (trial, payment methods, form tests).
+
+### Tests
+
+- Backend: 148 passing (136 + 12 in `tests/integration/billingFlows.test.js`: trial, limits, inactive plans, Starter coverage, grace/past-due/cancel rules, manual submit/approve/extend/reject, validation, Stripe checkout, signed webhooks incl. forged signature and duplicates, invoices, failed card, reminders). Stripe is a fake client; webhook signatures use the real Stripe library offline.
+- Browser QA (isolated stack, fake Stripe): 20/20. Screenshots: `E:/LeadLeak-design-review/phase-4-billing-r2`.
+
+### Before going live
+
+1. Stripe dashboard: create the product with three monthly USD prices, put their IDs in `STRIPE_PRICE_*`; add the webhook endpoint `https://<api-domain>/api/billing/stripe/webhook` with the five events above; enable the Customer Portal (plan switching between the three prices, cancellation). Test end to end with test keys first, then switch to live keys.
+2. Fill in the bank and EasyPaisa details and `PLATFORM_ADMIN_EMAILS`. Staff need their own workspace to open the app shell.
+3. Stripe availability depends on where the business is registered; Stripe does not onboard Pakistan-registered businesses directly.
+4. EasyPaisa is manual (transaction ID). Automatic EasyPaisa needs a merchant account and its API; it can be added later.

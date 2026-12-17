@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import { isPlatformAdmin } from "../middleware/platformAdmin.js";
 
 // ========================================
 // GET CURRENT LOGGED-IN USER
@@ -16,7 +17,7 @@ export const getCurrentUser = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      user: { ...user.toPublicJSON(), isActive: user.isActive },
+      user: { ...user.toPublicJSON(), isActive: user.isActive, isPlatformAdmin: isPlatformAdmin(user) },
     });
   } catch (error) {
     console.error("Get Current User Error:", error.message);

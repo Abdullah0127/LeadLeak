@@ -30,6 +30,8 @@ const WebsiteDetails = lazy(() => import("../pages/WebsiteDetails"));
 const Analytics = lazy(() => import("../pages/Analytics"));
 const Alerts = lazy(() => import("../pages/Alerts"));
 const FormMonitoring = lazy(() => import("../pages/FormMonitoring"));
+const Billing = lazy(() => import("../pages/Billing"));
+const AdminPayments = lazy(() => import("../pages/AdminPayments"));
 const Settings = lazy(() => import("../pages/Settings"));
 const WorkspaceSettings = lazy(() => import("../pages/WorkspaceSettings"));
 const NotFound = lazy(() => import("../pages/NotFound"));
@@ -75,6 +77,8 @@ function AppRoutes() {
             <Route path="/websites/:id" element={<WebsiteDetails />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/forms" element={<FormMonitoring />} />
+            <Route path="/billing" element={<Billing />} />
+            <Route path="/admin/payments" element={<AdminPayments />} />
             <Route path="/alerts" element={<Alerts />} />
             <Route path="/workspace" element={<WorkspaceSettings />} />
             <Route path="/settings" element={<Settings />} />

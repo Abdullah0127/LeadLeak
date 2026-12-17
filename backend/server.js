@@ -37,6 +37,7 @@ import contactFormMonitorRoutes from "./routes/contactFormMonitorRoutes.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import memberRoutes from "./routes/memberRoutes.js";
 import invitationRoutes from "./routes/invitationRoutes.js";
+import billingRoutes from "./routes/billingRoutes.js";
 
 // ==========================================
 // SERVICES
@@ -168,6 +169,10 @@ app.use(
     },
   }),
 );
+// Billing first: the Stripe webhook needs the raw request body, so it must
+// be mounted before the JSON parser (the router parses JSON itself).
+app.use("/api/billing", billingRoutes);
+
 app.use(express.json({ limit: "1mb" }));
 
 app.use(

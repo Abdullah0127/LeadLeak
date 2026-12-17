@@ -8,6 +8,7 @@ import { validatePublicWebsite } from "../utils/websiteSecurity.js";
 import { envInt } from "../utils/concurrency.js";
 import { withJitter } from "./jobRunner.js";
 import { isLoopbackAllowed } from "./contactFormBrowserService.js";
+import { assertCanUseForms, assertWebsiteCovered } from "./billingService.js";
 
 // ==========================================
 // CONTACT FORM MONITORING SERVICE
@@ -132,13 +133,19 @@ const pickSettings = (data) => {
 export const createContactFormMonitor = async (data) => {
   const { organization, website, name, formUrl, formType = "custom" } = data;
 
-  const { validatedUrl } = await validateContactFormMonitor({
+  // Plan first: no point resolving URLs for a plan without form monitoring.
+  await assertCanUseForms(organization);
+
+  const { validatedUrl, websiteRecord } = await validateContactFormMonitor({
     organization,
     website,
     name,
     formUrl,
     formType,
   });
+
+  // Plan: Pro/Agency only, and the website must be within the plan's limit.
+  await assertWebsiteCovered(websiteRecord, { forms: true });
 
   const existing = await ContactFormMonitor.countDocuments({
     organization,
@@ -219,6 +226,8 @@ export const updateContactFormMonitor = async (monitorId, organizationId, change
       if (!website) {
         throw new FormMonitorError("Verify the website before turning on form monitoring.");
       }
+
+      await assertWebsiteCovered({ _id: monitor.website, organization: monitor.organization }, { forms: true });
 
       if (!monitor.isMonitoringEnabled) {
         update.nextCheckAt = withJitter(new Date(), 60 * 1000);

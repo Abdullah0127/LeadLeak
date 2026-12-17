@@ -39,6 +39,10 @@ export const getPasswordCheckLimit = () => testOverride() ?? PASSWORD_CHECK_LIMI
 export const FORM_TEST_LIMIT = 30;
 export const getFormTestLimit = () => testOverride() ?? FORM_TEST_LIMIT;
 
+// Billing actions (Stripe sessions, payment submissions): per user, 15 min.
+export const BILLING_ACTION_LIMIT = 20;
+export const getBillingActionLimit = () => testOverride() ?? BILLING_ACTION_LIMIT;
+
 // Shared express-rate-limit options with LeadLeak's JSON error body.
 export const limiterOptions = (limit, windowMs = 15 * 60 * 1000) => ({
   windowMs,

@@ -1,5 +1,7 @@
 import {
   BarChart3,
+  CreditCard,
+  ShieldCheck,
   Bell,
   Building2,
   FileCheck2,
@@ -21,7 +23,10 @@ export const NAV_ITEMS = [
   { id: "forms", label: "Form Monitoring", path: "/forms", icon: FileCheck2 },
   { id: "alerts", label: "Alerts", path: "/alerts", icon: Bell },
   { id: "workspaces", label: "Workspace", path: "/workspace", icon: Building2 },
+  { id: "billing", label: "Billing", path: "/billing", icon: CreditCard },
   { id: "settings", label: "Settings", path: "/settings", icon: Settings },
+  // LeadLeak staff only (PLATFORM_ADMIN_EMAILS).
+  { id: "admin-payments", label: "Payment review", path: "/admin/payments", icon: ShieldCheck, platformAdmin: true },
 ];
 
 // Topbar titles for each route.
@@ -60,6 +65,16 @@ export const ROUTE_META = [
     match: (path) => path === "/workspace",
     title: "Workspace",
     description: "Workspace details, team members and invitations.",
+  },
+  {
+    match: (path) => path === "/billing",
+    title: "Billing",
+    description: "Your plan, payments and invoices.",
+  },
+  {
+    match: (path) => path === "/admin/payments",
+    title: "Payment review",
+    description: "Confirm bank transfer and EasyPaisa payments.",
   },
   {
     match: (path) => path === "/settings",

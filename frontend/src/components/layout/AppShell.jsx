@@ -24,6 +24,7 @@ import { NAV_ITEMS, getRouteMeta } from "../navigation/navigationConfig";
 import ErrorBoundary from "../common/ErrorBoundary";
 import RouteLoading from "../common/RouteLoading";
 import VerifyEmailBanner from "../account/VerifyEmailBanner";
+import BillingBanner from "../billing/BillingBanner";
 import MobileDrawer from "./MobileDrawer";
 import "./app-shell.css";
 
@@ -40,7 +41,7 @@ import "./app-shell.css";
 // Routes whose page has been redesigned and should render directly on the
 // glass canvas. Every other page is wrapped in a light "legacy" surface so
 // its old styling stays readable until its phase replaces it.
-const REDESIGNED_ROUTES = new Set(["/dashboard", "/websites", "/settings", "/workspace"]);
+const REDESIGNED_ROUTES = new Set(["/dashboard", "/websites", "/settings", "/workspace", "/forms", "/billing", "/admin/payments"]);
 const isRedesignedRoute = (path) => REDESIGNED_ROUTES.has(path) || /^\/websites\/[^/]+$/.test(path);
 
 function ShellLoading() {
@@ -99,9 +100,11 @@ function ShellLayout() {
       ? `Here's what's happening in ${activeWorkspace.name} today.`
       : meta.description;
 
+  const isPlatformAdmin = Boolean(user?.isPlatformAdmin);
+
   const searchItems = useMemo(
     () => [
-      ...NAV_ITEMS.filter((item) => !item.soon).map((item) => ({
+      ...NAV_ITEMS.filter((item) => !item.soon && (!item.platformAdmin || isPlatformAdmin)).map((item) => ({
         id: item.id,
         label: item.label,
         icon: item.icon,
@@ -115,7 +118,7 @@ function ShellLayout() {
         onSelect: () => setCreateOpen(true),
       },
     ],
-    [navigate],
+    [navigate, isPlatformAdmin],
   );
 
   // ------------------------------------------
@@ -146,7 +149,7 @@ function ShellLayout() {
   // ------------------------------------------
   const renderSidebar = (mode, onNavigate) => (
     <Sidebar
-      items={NAV_ITEMS}
+      items={NAV_ITEMS.filter((item) => !item.platformAdmin || user?.isPlatformAdmin)}
       mode={mode}
       onNavigate={onNavigate}
       badges={{ alerts: notifications.unreadCount }}
@@ -271,6 +274,7 @@ function ShellLayout() {
           )}
 
           {status === "ready" && user?.emailVerified === false && <VerifyEmailBanner email={user.email} />}
+          {status === "ready" && activeWorkspace && <BillingBanner organizationId={activeWorkspace._id} />}
 
           {status === "ready" && activeWorkspace && (
             <motion.div

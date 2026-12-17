@@ -5,6 +5,7 @@ import Membership from "../models/Membership.js";
 import MonitoringCheck from "../models/MonitoringCheck.js";
 
 import { checkWebsite } from "../services/websiteMonitoringService.js";
+import { BillingError, assertWebsiteCovered } from "../services/billingService.js";
 
 // ========================================
 // MANUALLY CHECK WEBSITE STATUS
@@ -54,6 +55,19 @@ export const runWebsiteCheck = async (req, res) => {
         success: false,
         message: "You do not have access to this website.",
       });
+    }
+
+    try {
+      await assertWebsiteCovered(website);
+    } catch (billingError) {
+      if (billingError instanceof BillingError) {
+        return res.status(billingError.status).json({
+          success: false,
+          code: billingError.code,
+          message: billingError.message,
+        });
+      }
+      throw billingError;
     }
 
     const result = await checkWebsite(website);

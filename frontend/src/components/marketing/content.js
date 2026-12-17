@@ -353,12 +353,12 @@ export const FAQ = {
     {
       question: "Does contact form monitoring create fake leads?",
       answer:
-        "Contact form testing will require your authorization and configuration. It is being designed to avoid sending unwanted test submissions into your real sales pipeline.",
+        "No. Only forms you add are tested, as often as you choose (once a day by default). Each test message is clearly labelled as an automated LeadLeak test, so it is easy to recognise and filter.",
     },
     {
       question: "Can I change my plan later?",
       answer:
-        "Plan upgrades and changes are intended to be supported as your website monitoring needs grow. Subscription management will be added later.",
+        "Yes. Every workspace starts with a 14-day free Pro trial, no card needed. You can then pay by card, bank transfer or EasyPaisa and switch plans whenever your needs change.",
     },
   ],
 };

@@ -18,6 +18,7 @@ import {
 import { runContactFormMonitor } from "../services/contactFormRunService.js";
 import { inspectContactFormPage } from "../services/contactFormBrowserService.js";
 import { isBrowserPoolFull } from "../services/browserPool.js";
+import { BillingError, assertCanUseForms, assertWebsiteCovered } from "../services/billingService.js";
 
 // ==========================================
 // CONTACT FORM MONITOR CONTROLLER
@@ -79,6 +80,10 @@ const handleError = (res, error, context) => {
     });
   }
 
+  if (error instanceof BillingError) {
+    return res.status(error.status).json({ success: false, code: error.code, message: error.message });
+  }
+
   if (error?.code === "BUSY") return busyResponse(res);
 
   if (error?.code === "WEBSITE_NOT_TESTABLE") {
@@ -132,6 +137,8 @@ export const inspectFormPage = async (req, res) => {
     const { organization, website, formUrl } = req.body;
 
     if (!(await requireMembership(req, res, organization, { manage: true }))) return;
+
+    await assertCanUseForms(organization);
 
     const { validatedUrl } = await validateContactFormMonitor({
       organization,
@@ -286,6 +293,11 @@ export const runContactFormTest = async (req, res) => {
         message: "Contact form monitor not found.",
       });
     }
+
+    await assertWebsiteCovered(
+      { _id: monitor.website?._id || monitor.website, organization: monitor.organization },
+      { forms: true },
+    );
 
     if (isBrowserPoolFull()) return busyResponse(res);
 

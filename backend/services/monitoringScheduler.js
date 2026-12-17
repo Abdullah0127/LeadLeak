@@ -18,6 +18,8 @@ import {
   withJitter,
 } from "./jobRunner.js";
 import { envInt } from "../utils/concurrency.js";
+import { isWebsiteEntitled } from "./billingService.js";
+import { runBillingReminders } from "./billingReminderService.js";
 
 import {
   MAX_DELIVERY_ATTEMPTS,
@@ -171,6 +173,9 @@ const processPendingEmailRetries = async () => {
   }
 };
 
+const BILLING_REMINDER_INTERVAL_MS = 60 * 60 * 1000;
+let lastBillingReminderRun = 0;
+
 const runEmailCycle = async () => {
   if (emailCycleRunning) return;
   emailCycleRunning = true;
@@ -178,6 +183,14 @@ const runEmailCycle = async () => {
   try {
     await recoverStuckEmailDeliveries();
     await processPendingEmailRetries();
+
+    // Trial / renewal reminders, hourly (each one is sent once).
+    if (Date.now() - lastBillingReminderRun >= BILLING_REMINDER_INTERVAL_MS) {
+      lastBillingReminderRun = Date.now();
+      await runBillingReminders().catch((error) =>
+        console.error("Billing reminder error:", error.message),
+      );
+    }
   } finally {
     emailCycleRunning = false;
   }
@@ -257,6 +270,12 @@ export const runWebsiteJob = async (website) => {
       return { skipped: true };
     }
 
+    // No active plan, or over the plan's website limit: look again later.
+    if (!(await isWebsiteEntitled(website.organization, website._id))) {
+      nextCheckAt = new Date(Date.now() + 15 * MINUTE);
+      return { skipped: true, reason: "plan" };
+    }
+
     return await checkWebsite(website);
   } catch (error) {
     console.error(`Monitoring failed for ${website.url}:`, error.message);
@@ -272,6 +291,11 @@ export const runFormJob = async (monitor) => {
   let nextCheckAt = new Date(Date.now() + FORM_RETRY_MINUTES * MINUTE);
 
   try {
+    if (!(await isWebsiteEntitled(monitor.organization, monitor.website, { forms: true }))) {
+      nextCheckAt = new Date(Date.now() + 60 * MINUTE);
+      return { skipped: true, reason: "plan" };
+    }
+
     const { monitor: updated, check } = await runContactFormMonitor(monitor, {
       trigger: "scheduled",
     });

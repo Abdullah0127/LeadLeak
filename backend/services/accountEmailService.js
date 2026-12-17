@@ -125,3 +125,7 @@ export const sendInvitationEmail = ({ email, organizationName, inviterName, role
     button: { label: "View invitation", url: buildAppLink(`/invite/${rawToken}`) },
     footnote: "This invitation expires in 7 days. If you weren't expecting it, you can ignore this email.",
   });
+
+// Shared by other branded emails (billing).
+export const deliverBrandedEmail = deliver;
+export const greetingName = firstName;
